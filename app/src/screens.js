@@ -8,6 +8,8 @@ import { go, back, screens } from './nav.js';
 import { store } from './store.js';
 import { backupPanel } from './backup.js';
 import { shareBtn } from './deckshare.js';
+import { deckBrowser, deckTile, deckArt } from './deckbrowse.js';
+export { deckArt };
 import { ROLE_DE, roleOf } from '../../src/tutor.mjs';
 import { validate, deckPoints, isExtra } from '../../src/decks.mjs';
 import { handtrapPlan } from '../../src/block.mjs';
@@ -143,42 +145,17 @@ function deckMini(d) {
 
 // ---- Deck wählen ----------------------------------------------------------------
 const GROUP_ORDER = ['Meine Decks', 'Dennis’ Decks', 'Beliebte Decks', 'Turnier-Decks', 'Archetypen', 'Mechaniken', 'Master Duel', 'Anime', 'Structure Decks', 'Promo-Decks', 'Starter Decks', 'Weltmeisterschaft', 'Entwürfe'];
-export function deckArt(d) { const t = withTutor(d).tutor; return (t.keys?.bosses?.[0]) || (t.keys?.starters?.[0]) || d.main[0]?.[0]; }
 screens.decks = ({ fmt, list, title, onPick }) => {
-  const f = FORMATS[fmt]; let decks = allDecks(fmt).filter((d) => fmt !== 'advanced' || list === 'none' || ((d.custom || d.grp === 'Dennis’ Decks') || d.list === list));
-  const groups = GROUP_ORDER.filter((g) => decks.some((d) => d.grp === g));
-  let grp = groups.includes('Beliebte Decks') ? 'Beliebte Decks' : (decks.some((d) => d.custom) ? 'Meine Decks' : groups.includes('Turnier-Decks') ? 'Turnier-Decks' : groups[0]);
-  let sub = null, q = ''; let sortBy = 'name';
-  const root = h('div', { class: 'screen' }, hdr(title || 'Deck wählen', FORMAT_INFO[fmt].title + (fmt === 'advanced' ? ' · ' + (list === 'none' ? 'ohne Banlist' : list.toUpperCase()) : '')));
-  const top = h('div', { class: 'dk-top' }); const bodyEl = h('div', { class: 'body' }); root.append(top, bodyEl);
-  const render = () => {
-    clear(top); clear(bodyEl);
-    top.append(h('input', { class: 'search', placeholder: `Deck suchen (${decks.length} Decks) …`, value: q, oninput: (e) => { q = e.target.value; renderList(); } }),
-      h('div', { class: 'tabs' }, groups.map((g) => h('button', { class: 'chip' + (g === grp && !q ? ' on' : ''), onclick: () => { grp = g; sub = null; q = ''; render(); } }, g + ' (' + decks.filter((d) => d.grp === g).length + ')'))));
-    const subs = [...new Set(decks.filter((d) => d.grp === grp).map((d) => d.sub).filter(Boolean))].sort();
-    if (!q && subs.length > 1 && subs.length < 60) top.append(h('div', { class: 'tabs' }, h('button', { class: 'chip' + (sub === null ? ' on' : ''), onclick: () => { sub = null; render(); } }, 'Alle'), subs.map((s) => h('button', { class: 'chip' + (sub === s ? ' on' : ''), onclick: () => { sub = s; render(); } }, s.replace(/^\d /, '')))));
-    top.append(h('div', { class: 'tabs' }, h('span', { class: 'muted small', style: 'align-self:center' }, 'Sortieren:'), [['name', 'Name'], ['cons', '🎯 Konsistenz']].map(([k, t]) => h('button', { class: 'chip' + (sortBy === k ? ' on' : ''), onclick: () => { sortBy = k; render(); } }, t))));
-    renderList();
-  };
-  const renderList = () => {
-    clear(bodyEl);
-    let list2 = q ? decks.filter((d) => (d.name + ' ' + (d.sub || '')).toLowerCase().includes(q.toLowerCase())).slice(0, 120) : decks.filter((d) => d.grp === grp && (!sub || d.sub === sub));
-    if (sortBy === 'cons') list2 = [...list2].sort((a, b) => ((withTutor(b).tutor.cons?.s ?? -1) - (withTutor(a).tutor.cons?.s ?? -1)));
-    if (!list2.length) bodyEl.append(h('div', { class: 'muted', style: 'text-align:center;padding:30px' }, grp === 'Meine Decks' && !q ? 'Noch keine eigenen Decks. In der Deck-Werkstatt kannst du welche bauen.' : 'Nichts gefunden.'));
-    bodyEl.append(h('div', { class: 'wrap dk-grid' }, list2.map((d) => deckRow(d, () => openDeck(d)))));
-  };
+  const decks = allDecks(fmt).filter((d) => fmt !== 'advanced' || list === 'none' || ((d.custom || d.grp === 'Dennis’ Decks') || d.list === list));
+  const root = h('div', { class: 'screen dk-scr' }, hdr(title || 'Deck wählen', FORMAT_INFO[fmt].title + (fmt === 'advanced' ? ' · ' + (list === 'none' ? 'ohne Banlist' : list.toUpperCase()) : '')));
   const openDeck = (d) => {
     const m = openModal({ title: d.name, cls: 'tall', body: deckDetail(d), footer: onPick ? [h('button', { class: 'btn ghost', onclick: () => m.close() }, 'Zurück'), h('button', { class: 'btn pri', onclick: () => { m.close(); onPick(d); back(); setTimeout(() => { const el = $('#app .screen'); el && el.refresh && el.refresh(); }, 30); } }, '✓ Dieses Deck nehmen')] : [h('button', { class: 'btn', onclick: () => m.close() }, 'Schließen')] });
   };
-  render(); return root;
+  const B = deckBrowser({ key: 'pick', groups: GROUP_ORDER, decks: () => decks, open: openDeck, prefer: ['Meine Decks', 'Dennis’ Decks', 'Beliebte Decks', 'Turnier-Decks'],
+    empty: (g, q) => (g === 'Meine Decks' && !q ? 'Noch keine eigenen Decks. In der Deck-Werkstatt kannst du welche bauen.' : 'Nichts gefunden.') });
+  root.append(B.top, B.body); B.render(); return root;
 };
-export function deckRow(d, onclick) {
-  const t = withTutor(d).tutor; const art = deckArt(d);
-  return h('button', { class: 'deck-row', onclick },
-    cardEl(art, { cls: 'sm' }),
-    h('div', { class: 'grow', style: 'text-align:left' }, h('div', { class: 'dr-n' }, d.name), h('div', { class: 'muted small dr-s' }, [d.sub, t.style].filter(Boolean).join(' · ')),
-      h('div', { class: 'row', style: 'gap:6px;margin-top:3px;flex-wrap:wrap' }, d.status === 'angepasst' ? h('span', { class: 'chip warn' }, 'angepasst') : null, d.custom ? h('span', { class: 'chip ok' }, 'eigenes Deck') : null, d.fmt === 'advanced' && d.list === 'none' ? h('span', { class: 'chip' }, 'ohne Banlist') : null, consChip(t.cons), stat(d) ? h('span', { class: 'chip' }, stat(d)) : null)));
-}
+export const deckRow = deckTile;
 const stat = (d) => { const s = store.get('stats', {})[d.id]; return s ? `${s.w}–${s.l}` : ''; };
 
 // ---- Deck-Detail mit Tutor -----------------------------------------------------------

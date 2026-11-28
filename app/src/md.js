@@ -13,6 +13,7 @@ import { AI_LEVELS } from '../../src/ai.mjs';
 import { VERSION } from './engine.js';
 import { look, FIELDS, SLEEVES, applyLook, unlocked } from './look.js';
 import { libOn, setLibOn, libSummary, libClear } from './combolib.js';
+import { deckBrowser, popMenu, popSec, popRow } from './deckbrowse.js';
 
 // ---- Banlists -------------------------------------------------------------------------------------------------
 export const BANS = [
@@ -75,9 +76,8 @@ screens.duelhub = () => {
 // ---- Deck-Zentrale (Deck-Werkstatt) -----------------------------------------------------------------------------------
 const GROUPS = ['Meine Decks', 'Dennis’ Decks', 'Beliebte Decks', 'Turnier-Decks', 'Archetypen', 'Mechaniken', 'Master Duel', 'Anime', 'Structure Decks', 'Promo-Decks', 'Starter Decks', 'Weltmeisterschaft', 'Entwürfe'];
 screens.deckhub = () => {
-  let ban = curBan(), q = '', sub = null; const pg = store.get('deckhub', {}); let grp = pg.grp || (decksOf(ban).some((d) => d.custom) ? 'Meine Decks' : 'Beliebte Decks');
-  const root = h('div', { class: 'screen md-pg' }, hdr('Decks', 'Deck-Werkstatt · jedes Deck gehört zu einer Banlist'));
-  const top = h('div', { class: 'dk-top' }), bodyEl = h('div', { class: 'body' }); root.append(top, bodyEl);
+  let ban = curBan(); const pg = store.get('deckhub', {});
+  const root = h('div', { class: 'screen md-pg dk-scr' });
   const dl = () => decksOf(ban);
   const fresh = (d) => ({ ...structuredClone(d), id: undefined, list: ban.list, fmt: ban.fmt });
   const open = (d) => {
@@ -87,28 +87,16 @@ screens.deckhub = () => {
         h('button', { class: 'btn pri', onclick: () => { m.close(); go('editor', { deck: d }); } }, '✎ Bearbeiten')]
       : [h('button', { class: 'btn ghost', onclick: () => m.close() }, 'Schließen'), h('button', { class: 'btn pri', onclick: () => { m.close(); go('editor', { deck: { ...fresh(d), name: d.name + ' (eigene Version)' } }); } }, '✎ Als eigenes Deck bearbeiten')] });
   };
-  const render = () => {
-    clear(top); clear(bodyEl); const decks = dl(); const groups = GROUPS.filter((g) => g === 'Meine Decks' || decks.some((d) => d.grp === g));
-    if (!groups.includes(grp)) grp = groups[0];
-    top.append(banRail(ban, (b) => { ban = b; setBan(b); sub = null; q = ''; render(); }),
-      h('div', { class: 'row dk-tools' }, h('input', { class: 'search', placeholder: `Deck suchen (${decks.length}) …`, value: q, oninput: (e) => { q = e.target.value; renderList(); } }),
-        h('button', { class: 'btn pri sm', onclick: () => go('editor', { fmt: ban.fmt, list: ban.list }) }, '＋ Neu'),
-        h('button', { class: 'btn sm', onclick: () => go('decks', { fmt: ban.fmt, list: ban.list, title: 'Als Vorlage kopieren', onPick: (d) => setTimeout(() => go('editor', { deck: { ...fresh(d), name: d.name + ' (Kopie)' } }), 60) }) }, '⧉ Vorlage'),
-        h('button', { class: 'btn sm', onclick: () => importDialog(ban.fmt, (d) => go('editor', { deck: { ...d, fmt: ban.fmt, list: ban.list } })) }, '⇪ .ydk')),
-      h('div', { class: 'tabs' }, groups.map((g) => h('button', { class: 'md-tab sm' + (g === grp && !q ? ' on' : ''), onclick: () => { grp = g; sub = null; q = ''; store.set('deckhub', { grp }); render(); } }, g + ' (' + decks.filter((d) => d.grp === g).length + ')'))));
-    const subs = [...new Set(decks.filter((d) => d.grp === grp).map((d) => d.sub).filter(Boolean))].sort();
-    if (!q && grp !== 'Meine Decks' && subs.length > 1 && subs.length < 60) top.append(h('div', { class: 'tabs' }, h('button', { class: 'chip' + (sub === null ? ' on' : ''), onclick: () => { sub = null; render(); } }, 'Alle'), subs.map((s) => h('button', { class: 'chip' + (sub === s ? ' on' : ''), onclick: () => { sub = s; render(); } }, s.replace(/^\d /, '')))));
-    renderList();
-  };
-  const renderList = () => {
-    clear(bodyEl); const decks = dl();
-    const list = q ? decks.filter((d) => (d.name + ' ' + (d.sub || '')).toLowerCase().includes(q.toLowerCase())).slice(0, 120) : decks.filter((d) => d.grp === grp && (!sub || d.sub === sub));
-    const mine = grp === 'Meine Decks' && !q;
-    bodyEl.append(h('div', { class: 'wrap col' },
-      mine ? h('p', { class: 'muted small', style: 'margin:0 2px' }, `Eigene Decks für ${ban.t}. Sie erscheinen beim Duell unter dieser Banlist; ein Deck bleibt der Banlist zugeordnet, für die du es gebaut hast.`) : null,
-      list.length ? h('div', { class: 'dk-grid' }, list.map((d) => deckRow(d, () => open(d)))) : h('div', { class: 'muted', style: 'text-align:center;padding:26px' }, mine ? 'Noch keine eigenen Decks für diese Banlist. Mit „＋ Neu“ baust du eins, mit „⧉ Vorlage“ startest du von einem fertigen Deck.' : 'Nichts gefunden.')));
-  };
-  render(); return root;
+  const banBtn = () => h('button', { class: 'dkb-dd dkb-ban', onclick: (e) => popMenu(e.currentTarget, (box, close) => box.append(popSec('Banlist / Format', BANS.map((b) => popRow(b.ic + ' ' + b.t, b.id === ban.id, () => { ban = b; setBan(b); close(); B.render(); }))))) }, h('span', { class: 'dkb-l' }, ban.ic + ' ' + ban.t), h('b', null, '▾'));
+  const B = deckBrowser({ key: 'hub', groups: GROUPS, always: ['Meine Decks'], decks: dl, open, prefer: [pg.grp, 'Meine Decks', 'Dennis’ Decks', 'Beliebte Decks'].filter(Boolean),
+    lead: () => [banBtn()],
+    note: (g) => (g === 'Meine Decks' ? h('p', { class: 'muted small', style: 'margin:0 2px' }, `Eigene Decks für ${ban.t}. Ein Deck bleibt der Banlist zugeordnet, für die du es gebaut hast.`) : null),
+    empty: (g, q) => (g === 'Meine Decks' && !q ? 'Noch keine eigenen Decks für diese Banlist. Mit „＋ Neu“ baust du eins, mit „⧉ Vorlage“ startest du von einem fertigen Deck.' : 'Nichts gefunden.') });
+  const render = () => B.render();
+  const newBtn = h('button', { class: 'btn pri sm dkb-act', title: 'Neues Deck', onclick: (e) => popMenu(e.currentTarget, (box, close) => box.append(popSec('Neues Deck', popRow('＋ Leeres Deck bauen', false, () => { close(); go('editor', { fmt: ban.fmt, list: ban.list }); }),
+      popRow('⧉ Fertiges Deck als Vorlage kopieren', false, () => { close(); go('decks', { fmt: ban.fmt, list: ban.list, title: 'Als Vorlage kopieren', onPick: (d) => setTimeout(() => go('editor', { deck: { ...fresh(d), name: d.name + ' (Kopie)' } }), 60) }); }),
+      popRow('⇪ .ydk-Datei / Deck-Link importieren', false, () => { close(); importDialog(ban.fmt, (d) => go('editor', { deck: { ...d, fmt: ban.fmt, list: ban.list } })); })))) }, '＋ Neu ▾');
+  root.append(hdr('Decks', 'Deck-Werkstatt · jedes Deck gehört zu einer Banlist', newBtn), B.top, B.body); render(); return root;
 };
 screens.workshop = (p) => screens.deckhub(p);
 

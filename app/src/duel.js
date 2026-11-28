@@ -1,4 +1,5 @@
 // Duell-Oberfläche: Spielfeld, Hand, Ereignisse, Übergabe zwischen den Spielern
+import { markPlayed } from './deckbrowse.js';
 import { applyLook } from './look.js';
 import { matchModal } from './match.js';
 import { libAdd, libGuides, libPause } from './combolib.js';
@@ -927,5 +928,5 @@ function optHint(t) {
   if (soft) return 'ℹ️ „Einmal pro Spielzug“ gilt je Karte: Zwei Exemplare dürfen den Effekt je einmal nutzen. Verlässt die Karte das Feld und kommt zurück, zählt sie als neue Karte.';
   return null;
 }
-screens.duel = (conf) => { const d = new Duel(conf); queueMicrotask(() => d.start()); return d.root; };
+screens.duel = (conf) => { try { (conf.players || []).forEach((p, i) => { if (!conf.human || conf.human[i]) markPlayed(p.deck); }); } catch (e) { /* */ } const d = new Duel(conf); queueMicrotask(() => d.start()); return d.root; };
 export { Duel };
