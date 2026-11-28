@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  models: read
   pages: write
   id-token: write
 
@@ -21,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,6 +34,7 @@ jobs:
       - name: Daten und App neu bauen
         env:
           SRC: ${{ runner.temp }}/src
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash tools/rebuild.sh
       - name: Probeduelle mit dem Spielkern (Abbruch bei Fehlern)
         run: |
@@ -75,7 +79,7 @@ jobs:
           git config user.name "duellraum-bot"
           git config user.email "duellraum-bot@users.noreply.github.com"
           date -u +%F > sources/stand.txt   # Herzschlag: hält den 3-Tage-Zeitplan bei GitHub aktiv
-          git add sources/stand.txt data/lists.json data/decks.json data/decks-raw.json data/strings.json sources
+          git add sources/stand.txt data/lists.json data/decks.json data/decks-raw.json data/strings.json data/de-ai.json data/known.json data/changes.json sources
           git diff --cached --quiet || (git commit -m "Automatische Aktualisierung $(date -u +%F)" && git push)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

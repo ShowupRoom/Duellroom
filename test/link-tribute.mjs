@@ -6,7 +6,7 @@ import { passiveReply } from '../src/combo.mjs';
 import { loadCards, scriptReader, mulberry } from './lib.mjs';
 const cards = loadCards(); const lib = await loadCore(); const read = scriptReader('official'); const OUT = process.env.OUT || '.';
 const LINK = 0x4000000, SKULL = 70781052, FILL = 11091375;
-const links = [...cards.values()].filter((c) => (c.type & LINK) && !c.alias && c.code < 500000000 && !(c.ot & 0x100) && read(`c${c.code}.lua`)).map((c) => c.code).sort((a, b) => a - b);
+const links = [...cards.values()].filter((c) => (c.type & LINK) && !c.alias && c.code < 500000000 && !(c.ot & 0x200) && read(`c${c.code}.lua`)).map((c) => c.code).sort((a, b) => a - b);
 const NOTRIB = /cannot be Tributed|cannot be used as (a )?Tribute|Tribute Summon|cannot be targeted/i;
 const res = { checked: 0, ok: 0, notOffered: [], expected: [], other: [] };
 async function one(code, seq) {

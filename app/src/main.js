@@ -20,6 +20,7 @@ import { readChallengeFromUrl } from './record.js';
 import { readDeckFromUrl } from './deckshare.js';
 import { libLoop } from './combolib.js';
 import './match.js';
+import { checkNews } from './news.js';
 import { applyLook } from './look.js';
 import { joinRoom } from './online.js';
 import { prewarm } from './engine.js';
@@ -60,6 +61,9 @@ if (new URLSearchParams(location.search).get('deck')) { const t0 = Date.now(); c
       const yes = await confirmBox('Zurück ins Online-Duell?', `Dein Duell${rec.partner ? ' gegen ' + rec.partner : ''} (Raum ${rec.code}) wurde unterbrochen. ${rec.role === 'host' ? 'Der Raum wird wieder eröffnet und das Duell geht beim letzten Stand weiter.' : 'Du trittst dem Raum wieder bei und spielst weiter.'}`, 'Zurück ins Duell', 'Nein');
       if (yes) resumeOnline(rec); else store.set('online.last', null);
     }, 300); } }
+
+// Neuigkeiten nach einer Aktualisierung (neue Karten, Banlists, deutsche Texte, App-Änderungen) – auf dem Startbildschirm melden
+{ const t0 = Date.now(); const w = setInterval(() => { if (!document.body.dataset.done && Date.now() - t0 < 90000) return; clearInterval(w); let n = 0; const tryShow = () => { const free = !document.querySelector('.modal') && !(window.__duel && !window.__duel.stopped) && !new URLSearchParams(location.search).get('deck') && !new URLSearchParams(location.search).get('join'); if (free) checkNews().catch(() => {}); else if (++n < 40) setTimeout(tryShow, 3000); }; setTimeout(tryShow, 1500); }, 400); }
 
 // Herausforderung per Link (…?ch=…): ins Duellbuch übernehmen
 try { const ch = readChallengeFromUrl(); if (ch) setTimeout(() => { import('./nav.js').then((n) => n.go('book')); }, 1500); } catch (e) { /* */ }

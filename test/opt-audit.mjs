@@ -14,7 +14,7 @@ const res = { checked: 0, noScript: [], hardMissing: [], softButHard: [] };
 for (const c of cards.values()) {
   if (c.alias || (c.type & (TOKEN | SKILL)) || c.code >= 500000000 || c.code < 100) continue;
   const nm = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); const t = (c.desc || '').split(c.name).join('NAME').replace(/\b(?:[A-Z]\.){1,4}(?=[A-Z ])/g, (m) => m.replace(/\./g, '')); const src = read(`c${c.code}.lua`);
-  if (!src) { if (c.ot & 0x100) continue; /* Rush-Duel-Karten: hier nicht spielbar */ if (!(c.type & NORMAL) || (c.type & 0x1000000)) res.noScript.push(c.code); continue; }
+  if (!src) { if (c.ot & 0x200) continue; /* Rush-Duel-Karten (ot 0x200): hier nicht spielbar */ if (!(c.type & NORMAL) || (c.type & 0x1000000)) res.noScript.push(c.code); continue; }
   res.checked++;
   const hardT = HARD_TXT.test(t); const softT = SOFT_TXT.test(t);
   const hardS = HARD_SCR.test(src); const softS = SOFT_SCR.test(src) || /SetCountLimit\(\s*1\s*[,)]/.test(src);
