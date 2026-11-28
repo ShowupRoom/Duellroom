@@ -1,0 +1,18 @@
+name: KI-Zugang prüfen
+on: { workflow_dispatch: {} }
+permissions:
+  models: read
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GitHub Models anfragen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for U in https://models.github.ai/inference/chat/completions https://models.github.ai/orgs/ShowupRoom/inference/chat/completions; do
+            echo "== $U"
+            curl -sS -i -X POST "$U" -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" \
+              -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Antworte nur mit: Hallo"}]}' | head -c 1500; echo
+          done
