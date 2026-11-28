@@ -32,8 +32,8 @@ async function ask(batch) {
   const body = { messages: [{ role: 'system', content: sys }, { role: 'user', content: `Offizielle Beispiele:\n${exTxt}\n\nÜbersetze:\n${JSON.stringify(input)}` }], temperature: 0.2, response_format: { type: 'json_object' } };
   for (const model of MODELS) {
     for (let t = 0; t < 3; t++) {
-      const r = await fetch('https://models.github.ai/inference/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json', Accept: 'application/vnd.github+json' }, body: JSON.stringify({ ...body, model }) }).catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
-      if (r.ok) { const j = await r.json(); try { return JSON.parse(j.choices[0].message.content); } catch (e) { console.log('  keine gültige Antwort', model); break; } }
+      const r = await fetch('https://models.github.ai/inference/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json', Accept: 'application/json', 'X-GitHub-Api-Version': '2022-11-28' }, body: JSON.stringify({ ...body, model }) }).catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
+      if (r.ok) { const txt = await r.text(); try { const j = JSON.parse(txt); return JSON.parse(j.choices[0].message.content); } catch (e) { console.log(`  ${model}: keine gültige Antwort (${(r.headers?.get?.('content-type') || '')}) ${txt.slice(0, 160)}`); break; } }
       const msg = (await r.text()).slice(0, 200); console.log(`  ${model}: HTTP ${r.status} ${msg}`);
       if (r.status === 429) { const w = Math.min(60, +(r.headers?.get?.('retry-after') || 20)); if (w > 50) break; await new Promise((res) => setTimeout(res, w * 1000)); continue; }
       break;
