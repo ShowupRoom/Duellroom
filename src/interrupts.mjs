@@ -8,7 +8,9 @@ const NEG = /negate (the |that |its |this )?(activation|activated|effects?|Summo
 const REM = /(destroy|banish|return|shuffle|send|take control|change)[^.;]{0,90}(opponent|monster|card|face-up)/i;
 const QUICK = /\(Quick Effect\)/i;
 const FLOOD = /(opponent|neither player)[^.;]{0,50}(cannot|can't)|cannot be (targeted|destroyed|Special Summoned)|unaffected by/i;
-const HANDEFF = /discard this card|send this card from your hand|reveal this card in your hand|if this card is in your hand|you can send this card from your hand/i;
+// Handtrap: der Stör-Effekt wird im Zug des Gegners / als Schnelleffekt aus der Hand gezündet (abwerfen, vorzeigen, verbannen). Nur kleine Körper –
+// große Monster mit Such-Effekt aus der Hand (z. B. Heilige Ungeheuer, Fiendsmith Engraver) sind auf dem Feld wertvoll.
+const HANDEFF = /(\(Quick Effect\)|during (your opponent's|either player's) (turn|Main Phase|Battle Phase)|when your opponent|if your opponent|when an? (card or effect|monster effect|Spell|Trap)[^.:]{0,60}is activated)[^.]{0,200}?(discard this card|send this card from your hand|reveal this card in your hand|banish this card from your hand)/i;
 
 /** Punkte, wenn die Karte als Handtrap-MONSTER am Zugende noch auf der Hand liegt (englischer Name, klein) */
 export const HAND_MON = {
@@ -32,7 +34,7 @@ const memo = new Map(), memoH = new Map(), memoP = new Map(), memoA = new Map();
 export function isHandOnly(code, cards) {
   if (memoH.has(code)) return memoH.get(code);
   const c = cards.get(code); const n = c ? clean(c.name) : '';
-  const v = !!c && (c.type & T.MONSTER) && (HANDEFF.test(c.desc || '') || n in HAND_MON);
+  const v = !!c && !!(c.type & T.MONSTER) && (n in HAND_MON || (HANDEFF.test(c.desc || '') && (c.attack || 0) <= 1500));
   memoH.set(code, v); return v;
 }
 /** Wie viele Punkte Störung (Negation, Entfernung, Sperre) diese Karte auf dem Feld darstellt */

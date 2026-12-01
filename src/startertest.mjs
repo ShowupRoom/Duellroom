@@ -7,7 +7,7 @@
 import { OcgDuelMode } from './core.mjs';
 import { comboSearch } from './combo.mjs';
 
-export const BLANK = 91782219; export const ST_VERSION = 1;
+export const BLANK = 91782219; export const ST_VERSION = 2;
 const EXT = 0x40 | 0x2000 | 0x800000 | 0x4000000;
 const isExtraT = (t) => !!(t & EXT);
 /** Kennzahlen des Endboards: F Monster, X davon aus dem Extra Deck, R genutzte/gewonnene Karten außer der ersten, sc Suchwertung */

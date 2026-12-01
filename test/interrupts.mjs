@@ -21,6 +21,9 @@ for (const n of ['Dominus Impulse', 'Dominus Purge', 'Infinite Impermanence', 'E
 }
 const ash = byName('Ash Blossom & Joyous Spring');
 ok(handPts(ash.code, cards) >= 30 && isHandOnly(ash.code, cards) && interruptPts(ash.code, cards) === 0, 'Ash Blossom: wirkt nur aus der Hand');
+for (const n of ['Effect Veiler', 'Ghost Ogre & Snow Rabbit', 'D.D. Crow', 'Kuriboh']) ok(isHandOnly(byName(n).code, cards), `${n}: Handtrap`);
+// große Monster mit Such-/Beschwörungseffekt aus der Hand sind KEINE Handtraps (auf dem Feld wertvoll)
+for (const n of ['Calamity of the Sacred Beasts - Hamon, Lord of Striking Thunder', 'Infinity of the Sacred Beasts - Raviel, Lord of Phantasms', 'Fiendsmith Engraver', 'Summoner of the Sacred Beasts']) ok(!isHandOnly(byName(n).code, cards), `${n}: kein Handtrap`);
 ok(interruptPts(byName('Called by the Grave').code, cards) >= 20, 'Called by the Grave: gesetzt eine Störung');
 ok(isAdvantage(byName('Toon Table of Contents').code, cards), 'Toon Table of Contents: Vorteilskarte');
 
