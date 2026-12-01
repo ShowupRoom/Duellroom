@@ -113,7 +113,9 @@ export class HostLink {
     this.seq++; this.last = { t: 'step', seq: this.seq, r: rr, evs: maskEvents(st.evs, this.gs), snap: maskSnap(st.snap, this.gs) };
     this.s.send(this.last);
   }
-  waitResp() { return new Promise((res) => { this.waiter = res; }); }
+  // Wartet auf die Antwort des Gasts. Geht unterwegs eine Nachricht verloren (Funkloch ohne Neuverbindung), warten sonst beide ewig aufeinander –
+  // darum wird der letzte Schritt alle 4 s erneut geschickt (der Gast ignoriert Doppelte und meldet sich mit seiner Antwort zurück).
+  waitResp() { return new Promise((res) => { const t = setInterval(() => { if (this.waiter && this.last) this.s.send(this.last); }, 4000); this.waiter = (v) => { clearInterval(t); res(v); }; }); }
   abort() { if (this.waiter) { const w = this.waiter; this.waiter = null; w(null); } }
 }
 
@@ -121,14 +123,16 @@ export class HostLink {
 export class RemoteEngine {
   constructor(sess) {
     this.s = sess; this.inbox = []; this.waiter = null; this.lastSeq = 0; this.lastResp = null;
-    sess.handle('step', (m) => { if (m.seq <= this.lastSeq) return; this.lastSeq = m.seq; this.lastResp = null; this.push(m); });
+    sess.handle('step', (m) => { if (m.seq <= this.lastSeq) { if (m.seq === this.lastSeq && this.lastResp && this.lastResp.seq === m.seq) this.sync(); return; } this.lastSeq = m.seq; this.lastResp = null; this.push(m); }); // doppelter Schritt: Antwort ging wohl verloren → erneut melden
     this.off = sess.on((ev) => { if (ev === 'open') this.sync(); });
   }
   sync() { this.s.send({ t: 'sync', lastSeq: this.lastSeq, resp: this.lastResp && this.lastResp.seq === this.lastSeq ? this.lastResp.resp : null }); }
   push(m) { if (this.waiter) { const w = this.waiter; this.waiter = null; w(m); } else this.inbox.push(m); }
   step(resp) {
     if (resp !== undefined && resp !== null) { this.lastResp = { seq: this.lastSeq, resp }; this.s.send({ t: 'resp', seq: this.lastSeq, resp }); }
-    return this.inbox.length ? Promise.resolve(this.inbox.shift()) : new Promise((r) => { this.waiter = r; });
+    if (this.inbox.length) return Promise.resolve(this.inbox.shift());
+    // beim Warten alle 5 s den eigenen Stand melden – der Gastgeber schickt Fehlendes nach bzw. übernimmt eine verlorene Antwort
+    return new Promise((r) => { const t = setInterval(() => { if (this.waiter) this.sync(); }, 5000); this.waiter = (v) => { clearInterval(t); r(v); }; });
   }
   abort() { if (this.waiter) { const w = this.waiter; this.waiter = null; w(null); } }
   destroy() { this.abort(); if (this.off) this.off(); }

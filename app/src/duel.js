@@ -98,6 +98,20 @@ class Duel {
       R.classList.toggle('pl-tight', meW < 150 || opW < 150);
     } catch (e) { /* nur Optik */ }
   }
+  /** Querformat (MD-Feld): links die Karten-Spalte, rechts das Phasenrad – das Feld wird dazwischen eingepasst, damit die Spalte nichts verdeckt.
+   *  Die Spalte bekommt den freien Platz links (150–290 px); reicht er nicht, werden die Karten etwas kleiner. */
+  fitShift(sp) {
+    try {
+      const R = this.root, bw = this.boardWrap; bw.style.transform = ''; R.style.removeProperty('--shw');
+      const measure = () => { const zs = [...bw.querySelectorAll('.zn')].map((e) => e.getBoundingClientRect()).filter((r) => r.width); return zs.length ? { L: Math.min(...zs.map((r) => r.left)), Rr: Math.max(...zs.map((r) => r.right)) } : null; };
+      let m = measure(); if (!m) return; const rr = R.getBoundingClientRect(); const ph = R.querySelector('.d-phases'); const wl = ph && ph.getBoundingClientRect().width ? ph.getBoundingClientRect().left - 8 : rr.right - 80;
+      const left = rr.left + (sp ? sp.l : 0) + 6; const MIN = 150, GAP = 10;
+      let free = wl - left - (m.Rr - m.L) - GAP;
+      if (free < MIN) { const cw = parseFloat(R.style.getPropertyValue('--cw')) || 40; const k = Math.max(0.7, ((m.Rr - m.L) - (MIN - free)) / (m.Rr - m.L)); R.style.setProperty('--cw', (cw * k).toFixed(1) + 'px'); m = measure(); if (!m) return; free = wl - left - (m.Rr - m.L) - GAP; }
+      const shw = Math.round(Math.max(MIN - 10, Math.min(290, free))); R.style.setProperty('--shw', shw + 'px'); const tb = R.querySelector('.d-test'); const tr = tb ? tb.getBoundingClientRect() : null; if (tr && tr.height) R.style.setProperty('--sht', Math.round(tr.bottom - rr.top + 6) + 'px'); else R.style.removeProperty('--sht');
+      const dx = Math.round(left + shw + GAP - m.L + Math.max(0, free - shw) / 2); bw.style.transform = dx ? `translateX(${dx}px)` : ''; this._shiftOk = true;
+    } catch (e) { /* nur Optik */ }
+  }
   fit() {
     const R = this.root; const W = R.clientWidth, H = R.clientHeight; if (!W || !H) return;
     const land = W / H >= 1.3; R.classList.toggle('land', land); const md = land && this.mdf; R.classList.toggle('mdf', md);
@@ -111,10 +125,10 @@ class Duel {
       const cw = Math.max(30, Math.min(cwH, cwW, 112)); const boardW = cw * (this.mode.cols3 ? 5 : 7) + 18 + 12;
       const st = R.style; st.setProperty('--cw', cw.toFixed(1) + 'px'); st.setProperty('--hpk', (cw * (md ? 0.8 : 1.0)).toFixed(1) + 'px'); st.setProperty('--opk', (cw * 0.34).toFixed(1) + 'px');
       const sidel = Math.max(MINL, W - sp.l - sp.r - boardW - SIDER - 16); st.setProperty('--sidel', sidel.toFixed(0) + 'px'); st.setProperty('--sider', SIDER + 'px'); st.setProperty('--sidew', sidel.toFixed(0) + 'px'); st.setProperty('--barh', '0px');
-      if (md) { this._pl = [W, SIDER, sp]; requestAnimationFrame(() => this.fitPlates(W, SIDER, sp)); setTimeout(() => this.fitPlates(W, SIDER, sp), 350); }
+      if (md) { this._pl = [W, SIDER, sp]; this._shiftOk = false; const go = () => { if (!this.demo) this.fitShift(sp); this.fitPlates(W, SIDER, sp); }; requestAnimationFrame(go); setTimeout(go, 350); } else { this.boardWrap.style.transform = ''; R.style.removeProperty('--shw'); }
       if (this._land !== true) { this._land = true; this.sheet.classList.remove('open'); this._sheetSig = null; this.renderSheet(true); } return;
     }
-    R.style.setProperty('--rh', '1.42');
+    R.style.setProperty('--rh', '1.42'); this.boardWrap.style.transform = ''; R.style.removeProperty('--shw');
     if (this._land !== false) { this._land = false; clear(this.actsEl); clear(this.sheet); this.sheet.classList.remove('open'); this._sheetSig = null; }
     const b = this.boardWrap.getBoundingClientRect(); if (!b.width || !b.height) return;
     const rows = this.mode.emz ? 5 : 4.35; const cw = Math.max(30, Math.min((b.width - 22) / (this.mode.cols3 ? 5 : 7), b.height / (rows * 1.42 + 0.35), 96));
@@ -207,6 +221,7 @@ class Duel {
         this.render();
         if (r.retry) toast('Das ist nicht erlaubt – bitte noch einmal wählen.');
         if (!this.introShown[p] && (msg.type === MSG.SELECT_IDLECMD || this.conf.lesson)) { this.introShown[p] = true; if (this.conf.lesson) await lessonIntro(this); else if (this.conf.tutor && !this.conf.test && !this.conf.noIntro) await this.intro(p); }
+        if (this.net) this.setBar('🎯 Du bist dran', [], ''); // alte Anzeige („Warte auf …“) nicht stehen lassen, während ein Fenster fragt
         resp = await ask(this, msg);
         if (this.stopped) return;
       } else {
@@ -400,7 +415,7 @@ class Duel {
   selVisible(s) { if (s.controller === this.viewer) return true; const c = this.cardAt(s.controller, s.location, s.sequence); if (c) return (c.position & FACEUP) > 0; return s.position !== undefined ? (s.position & FACEUP) > 0 : false; }
   render() {
     this.root.classList.toggle('selon', !!this.selKey);
-    if (this._pl && this.root.classList.contains('mdf')) requestAnimationFrame(() => this._pl && this.fitPlates(...this._pl)); if (!this.snap) return; this.renderTop(); this.renderStrips(); this.renderBoard(); this.renderHand(); this.renderSheet(); this.renderFloat(); this.renderActs(); }
+    if (this._pl && this.root.classList.contains('mdf')) requestAnimationFrame(() => { if (!this._pl) return; if (!this.demo && !this._shiftOk) this.fitShift(this._pl[2]); this.fitPlates(...this._pl); }); if (!this.snap) return; this.renderTop(); this.renderStrips(); this.renderBoard(); this.renderHand(); this.renderSheet(); this.renderFloat(); this.renderActs(); }
   renderTop() {
     const tp = this.turnPlayer;
     const mineT = tp === this.viewer; clear(this.turnEl); this.turnEl.className = 'd-turn' + (this.turnNo ? (mineT ? ' mine' : ' theirs') : '');
@@ -681,7 +696,9 @@ class Duel {
     });
     const fl = h('div', { class: 'fl-act' }, btns); const rr = this.root.getBoundingClientRect(); const r = el.getBoundingClientRect();
     this.root.append(fl); const w = fl.offsetWidth, hh = fl.offsetHeight; const below = r.top - rr.top < hh + 14;
-    const left = Math.max(6, Math.min(rr.width - w - 6, r.left - rr.left + r.width / 2 - w / 2)); const top = below ? r.bottom - rr.top + 6 : r.top - rr.top - hh - 6;
+    let left = Math.max(6, Math.min(rr.width - w - 6, r.left - rr.left + r.width / 2 - w / 2));
+    // Querformat: nicht über die Karten-Spalte links legen (dort stehen dieselben Knöpfe ohnehin oben)
+    if (this.root.classList.contains('mdf') && !this.sheetOff) { const sr = this.sheet.getBoundingClientRect(); const shw = parseFloat(this.root.style.getPropertyValue('--shw')) || sr.width; const sRight = Math.max(sr.width ? sr.right - rr.left : 0, 6 + shw) + 6; if (left < sRight) left = Math.min(rr.width - w - 6, sRight); } const top = below ? r.bottom - rr.top + 6 : r.top - rr.top - hh - 6;
     fl.style.left = left.toFixed(0) + 'px'; fl.style.top = Math.max(4, Math.min(rr.height - hh - 4, top)).toFixed(0) + 'px'; fl.classList.toggle('below', below);
     this.floatEl = fl; this._floatShown = true;
   }
