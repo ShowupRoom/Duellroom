@@ -1,0 +1,70 @@
+name: Starter-Test (Konsistenz im Spielkern)
+
+# Testet für jedes Deck, welche Karten 1-Karten-Starter und welche Verlängerer sind (tools/test-starters.mjs).
+# Nur neue oder geänderte Decks werden getestet. Danach wird die App neu gebaut (Workflow „update“).
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '41 2 * * 0'   # sonntags 02:41 UTC – neue/geänderte Decks nachtesten
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: starters
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Karten und Skripte holen
+        run: bash tools/fetch-sources.sh "$RUNNER_TEMP/src" > /dev/null
+      - name: Starter-Test Teil ${{ matrix.part }}
+        env:
+          SRC: ${{ runner.temp }}/src
+          ST_MAXMIN: 320
+          ST_OUT: starters-${{ matrix.part }}.json
+        run: node tools/test-starters.mjs ${{ matrix.part }} 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starters-${{ matrix.part }}
+          path: starters-${{ matrix.part }}.json
+  merge:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          merge-multiple: true
+      - name: Zusammenführen und sichern
+        run: |
+          node tools/test-starters.mjs --merge parts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/starters.json
+          git diff --cached --quiet || (git commit -m "Starter-Test: Ergebnisse aktualisiert" && git pull --rebase origin main && git push origin HEAD:main)
+      - name: App neu bauen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update.yml --ref main

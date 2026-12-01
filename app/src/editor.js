@@ -6,7 +6,7 @@ import { suggest, profile } from '../../src/konsistenz.mjs';
 import { handtrapInfo, TIER_TEXT, TIER_SHORT } from '../../src/handtraps.mjs';
 import { roleOf, ROLE_DE } from '../../src/tutor.mjs';
 import { matches } from '../../src/goals.mjs';
-import { consBlock } from './cons.js';
+import { consTester, consBlock } from './cons.js';
 import { cardEl, isOcg, ocgTag, warmDeck } from './cards.js';
 import { openModal, confirmBox, cardInfoBody } from './ui.js';
 import { go, back, replace, screens, setGuard, setParams } from './nav.js';
@@ -188,7 +188,7 @@ screens.editor = (params = {}) => {
     const doAdd = (a) => { if (!add('main', a.code, true)) return; if (a.cut) take(S.main, a.cut, 1); S.dirty = true; paint(); after(); toast(a.cut ? `Getauscht: + ${nmOf(a.code)}, − ${nmOf(a.cut)}` : `+ ${nmOf(a.code)}`); };
     const paintModal = () => {
       clear(body); if (!CONS) { body.append(h('p', null, 'Zu wenige Karten für eine Bewertung.')); return; }
-      body.append(consBlock(CONS));
+      body.append(consBlock(CONS), consTester(deckObj(), () => { calcCons(); recalcNow(); paintModal(); paintStatus(); }));
       if (!REC) return;
       body.append(h('h4', { class: 'dsec' }, '★ Empfohlen – erhöht die Konsistenz'));
       if (REC.add.length) REC.add.forEach((a) => body.append(row(a.code, a.why, a.gain, a.cut ? `Tausch gegen ${nmOf(a.cut)} – ${a.cutWhy}.` : '', [h('button', { class: 'btn sm pri', onclick: () => doAdd(a) }, a.cut ? '⇄ Tauschen' : '＋ Hinzufügen'), h('button', { class: 'btn sm ghost', onclick: () => { m.close(); openDock(a.code, 'pool'); } }, 'Karte ansehen')])));

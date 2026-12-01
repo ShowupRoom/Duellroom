@@ -54,6 +54,12 @@ export async function searchCombo(args, { ms = 15000, helpers = 0, onProgress = 
 }
 export const stopSearch = () => { if (searching) searching.stop(); };
 
+/** Starter-/Verlängerer-Test eines Decks in einem eigenen Worker (src/startertest.mjs). ctl.stop() bricht ab. → { s, e, ref } */
+export async function testDeckStarters(args, { onProgress = () => {}, ctl = null } = {}) {
+  const x = mkWorker(); if (ctl) ctl.stop = () => { ctl.stopped = true; x.w.postMessage({ op: 'cancel' }); };
+  try { await x.call('init', { v: VERSION }); return await x.call('starters', { ...args, v: VERSION }, onProgress); } finally { x.w.terminate(); }
+}
+
 /** Endboard-Wertung wie in Kombo-Suche und Tutor (für Herausforderungen) */
 export const scoreSnap = (snap, goal, p = 0) => call('score', { snap, goal, p, v: VERSION });
 export class LocalEngine {

@@ -11,6 +11,8 @@ export const GOALS = {
   balance: { name: 'Ausgewogen', mon: 30, atk: 1, inter: 0.6 },
   power: { name: 'Stärkste Monster', mon: 40, atk: 1.6, inter: 0.3 },
   inter: { name: 'Meiste Unterbrechungen', mon: 14, atk: 0.4, inter: 1.1 },
+  // Starter-Test (Konsistenz): gesuchte Karten auf der Hand zählen als Fortschritt statt als liegen gelassen
+  starter: { name: 'Starter-Test', mon: 30, atk: 0.6, inter: 0.8, idle: -5, res: 4 },
 };
 
 // ---- Bewertung des Endboards ---------------------------------------------------------------------
@@ -33,7 +35,8 @@ export function scoreBoard(snap, cards, G, p = 0) {
   }
   let idle = 0; // Karten, die auf der Hand liegen geblieben sind, obwohl sie Vorteil bringen könnten (Such-/Zieh-/Rückholkarten wiegen schwerer)
   for (const c of P.hand) { if (!c) continue; const hp = handPts(c.code, cards); if (hp) { inter += hp; ints++; hand.push(c.code); } else if (!isHandOnly(c.code, cards)) idle += isAdvantage(c.code, cards) ? 1.7 : 1; }
-  score += inter * G.inter - idle * 7;
+  score += inter * G.inter - idle * (G.idle ?? 7);
+  if (G.res) score += G.res * ((P.grave || []).filter(Boolean).length + (P.banished || []).filter(Boolean).length); // Starter-Test: genutzte Karten zählen als Fortschritt
   if (snap.lp) score -= Math.max(0, 8000 - snap.lp[p] - 1500) / 60; // Lebenspunkte nicht sinnlos verbrennen (Toon World kostet 1000 und ist frei)
   return { score: Math.round(score * 10) / 10, mons, atk, inter, ints, mon, st: P.szone.filter(Boolean).length, hand, intCards: ist, handCount: P.hand.filter(Boolean).length, idle };
 }
@@ -220,5 +223,5 @@ export async function comboSearch(lib, opts, cfg) {
     await run({ prefix: rec.slice(0, k), avoid: rec[k], level: rnd() < 0.7 ? lvl(Math.floor(rnd() * 5)) : LV[0] });
     if (rnd() < 0.06) await run({ level: LV[2 + Math.floor(rnd() * 5)] }); // Neustart gegen Sackgassen
   }
-  return best ? { rec: best.rec.map((x) => ({ t: x.t, r: x.r })), plan: planOf(best.rec, from), board: best.board, hand, top, sims, ms: Date.now() - t0, base: base ? base.score : 0, fails } : null;
+  return best ? { rec: best.rec.map((x) => ({ t: x.t, r: x.r })), plan: planOf(best.rec, from), board: best.board, snap: best.snap, hand, top, sims, ms: Date.now() - t0, base: base ? base.score : 0, fails } : null;
 }

@@ -1,7 +1,7 @@
 // Start, Formatwahl, Spieler-Setup, Deckauswahl mit Tutor, Lernen, Einstellungen
 import { h, $, clear, toast, uid, shuffled, rand32, sound } from './util.js';
 import { App, FORMAT_INFO, FORMATS, allDecks, fmtOf, fmtById, nameOf, withTutor, expand, count, cardOf, cleanName, customDecks, deleteCustom, consOf, ADV_LISTS, LIST_NAME, imageId } from './data.js';
-import { consBlock, consChip } from './cons.js';
+import { consTester, consBlock, consChip } from './cons.js';
 import { cardEl, cfg as imgCfg, setImages, preload, idbCount, storageInfo, isOcg, ocgTag, testImages, warmDeck } from './cards.js';
 import { openModal, confirmBox, showCard } from './ui.js';
 import { go, back, screens } from './nav.js';
@@ -171,7 +171,7 @@ export function deckDetail(deck, { edit } = {}) {
   root.append(h('div', { class: 'tutor panel' }, h('div', { class: 'tut-h' }, h('span', { class: 'tut-ic' }, '🎓'), h('b', null, 'Tutor: Das Ziel dieses Decks')),
     h('p', { class: 'tut-g' }, t.goal), t.plan?.length ? h('ol', { class: 'tut-p' }, t.plan.map((s) => h('li', null, s))) : null,
     t.hint ? h('p', { class: 'small' }, h('b', null, 'Tipp: '), t.hint) : null, t.weak ? h('p', { class: 'small' }, h('b', null, 'Achtung: '), t.weak) : null));
-  try { const cons = consOf(deck); if (cons) root.append(h('div', { class: 'panel' }, h('div', { class: 'tut-h' }, h('span', { class: 'tut-ic' }, '🎯'), h('b', null, 'Konsistenz')), consBlock(cons))); } catch (e) { /* ohne Bewertung */ }
+  try { const consP = h('div', { class: 'panel' }); const paintCons = () => { const cons = consOf(deck); clear(consP); if (cons) consP.append(h('div', { class: 'tut-h' }, h('span', { class: 'tut-ic' }, '🎯'), h('b', null, 'Konsistenz')), consBlock(cons), consTester(deck, paintCons)); }; paintCons(); if (consP.firstChild) root.append(consP); } catch (e) { /* ohne Bewertung */ }
   if (t.engines && t.engines.length) {
     const ER = [['st', 'Starter', 'starter'], ['ex', 'Verlängerer', 'extender'], ['bo', 'Boss', 'boss'], ['su', 'Support', 'removal']];
     root.append(h('div', { class: 'panel engines' }, h('div', { class: 'tut-h' }, h('span', { class: 'tut-ic' }, '⚙'), h('b', null, t.engines.length > 1 ? `Engines in diesem Deck (${t.engines.length})` : 'Engine in diesem Deck')),

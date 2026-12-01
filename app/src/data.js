@@ -3,7 +3,8 @@ import { openCards, openData, fetchBin } from './pack.js';
 import { OcgDuelMode } from '../../src/core.mjs';
 import { FORMATS, count, allowed } from '../../src/decks.mjs';
 import { analyze } from '../../src/tutor.mjs';
-import { consistency, consSummary, setDisplayName } from '../../src/konsistenz.mjs';
+import { consistency, consSummary, setDisplayName, cls } from '../../src/konsistenz.mjs';
+import { deckSig } from '../../src/startertest.mjs';
 import { textHook } from './util.js';
 import { store } from './store.js';
 
@@ -62,7 +63,19 @@ export function withTutor(d) {
 /** Erlaubte Kopien einer Karte im Format des Decks */
 export const limitOf = (deck) => { const f = fmtById(deck.fmt, deck.fmt === 'advanced' ? deck.list : undefined); return (code) => allowed(code, f, App.lists); };
 /** Konsistenz-Bewertung eines Decks (null, wenn zu wenige Karten) */
-export const consOf = (deck) => consistency(deck, App.cards, App.strings && App.strings.setname, limitOf(deck));
+export const consOf = (deck) => consistency(deck, App.cards, App.strings && App.strings.setname, limitOf(deck), stOf(deck));
+/** Ergebnis des Starter-Tests (im Spielkern) für genau diese Deckliste: mitgeliefert (fertige Decks) oder in der App getestet */
+export function stOf(deck) { try { const sig = deckSig(deck); if (deck.st && deck.st.sig === sig) return deck.st; const m = store.get('st', {}); return m[sig] || null; } catch (e) { return null; } }
+export function saveSt(deck, r) {
+  const sig = deckSig(deck); const m = store.get('st', {}); m[sig] = { s: r.s, e: r.e, sig, t: Date.now() };
+  const keys = Object.keys(m).sort((a, b) => m[b].t - m[a].t); for (const k of keys.slice(60)) delete m[k]; store.set('st', m);
+  if (deck.tutor) deck.tutor.cons = undefined; for (const d of App.decks || []) if (d.id === deck.id && d.tutor) d.tutor.cons = undefined;
+}
+/** Aufbau für den Starter-Test im Worker (Format → Spielmodus, Skripte, Handgröße) */
+export function stArgs(deck) {
+  const md = MODES[deck.fmt] || MODES.advanced;
+  return { deck: { main: deck.main, extra: deck.extra || [] }, flags: md.flags, scripts: md.scripts, hand: md.hand || 5, lp: md.lp || 8000, ms: 1200, skip: (deck.main || []).map(([c]) => c).filter((c) => 'HR'.includes(cls(App.cards.get(c)))) };
+}
 export function allDecks(fmt) {
   const mine = customDecks().filter((d) => !fmt || d.fmt === fmt).map((d) => ({ ...d, grp: 'Meine Decks', sub: '', status: d.status || 'ok', repairs: d.repairs || [] }));
   return [...mine, ...App.decks.filter((d) => !fmt || d.fmt === fmt)];
