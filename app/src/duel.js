@@ -196,7 +196,9 @@ class Duel {
       if (st.errors && st.errors.length) console.warn('Lua', st.errors);
       const r = st.r; let evs = st.evs;
       const resuming = !!(this.resumeQ && this.resumeQ.length);
-      if (this.host && !resuming) this.host.forward(st);
+      // Fragen an den Gast, bei denen es nichts zu entscheiden gibt (z. B. leere Ketten-Abfrage), beantwortet der Gastgeber selbst – kein Funk-Hin-und-Her
+      const hostAuto = this.host && r.kind !== 'end' && r.msg && r.msg.player === this.host.gs ? autoAnswer(r.msg) : null;
+      if (this.host && !resuming) this.host.forward(st, !!hostAuto);
       if (this.net) evs = maskEvents(evs, this.viewer);
       this.collectHints(evs);
       const ta = performance.now(); if (!resuming) await this.present(evs); if (this.demo) this.demo.anim = performance.now() - ta;
@@ -211,6 +213,7 @@ class Duel {
       const msg = r.msg; const p = msg.player;
       if (resuming) { resp = this.resumeQ.shift(); if (!this.resumeQ.length) { this.render(); toast('✅ Duell wiederhergestellt – es geht weiter.'); } continue; }
       if (this.host && p === this.host.gs) {
+        if (hostAuto) { resp = hostAuto; continue; }
         this.render(); this.setBar(`⏳ Warte auf ${this.pname(p)} …`, [], 'Du kannst dir solange Karten ansehen.');
         resp = await this.host.waitResp(); if (this.stopped) return; continue;
       }
@@ -224,6 +227,7 @@ class Duel {
         if (this.net) this.setBar('🎯 Du bist dran', [], ''); // alte Anzeige („Warte auf …“) nicht stehen lassen, während ein Fenster fragt
         resp = await ask(this, msg);
         if (this.stopped) return;
+        if (this.net && this.conf.mode === 'net-guest') this.setBar('📡 Wird übertragen …', [], ''); // nicht „Du bist dran“ stehen lassen, bis der nächste Schritt kommt
       } else {
         this.render(); if (this.ai && !this.aiBusy) { this.aiBusy = true; this.renderFF(); }
         if (this.demo && p === 0 && this.ai instanceof ReplayBot && this.turnPlayer === 0 && this.turnNo >= 3 && this.demo.searched !== this.turnNo && this.conf.demoMs > 0) { // jeder eigene Zug: Plan aus der Hintergrund-Suche, nur notfalls Ladebildschirm

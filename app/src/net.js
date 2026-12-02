@@ -41,12 +41,19 @@ export class Session {
       });
       p.on('disconnected', () => { if (!this.closed) setTimeout(() => this.reconnectServer(), 1500); });
       p.on('connection', (c) => { if (this.role !== 'host') return; this.attach(c); });
+      // Wachhund: Ein Verbindungsversuch kann ohne Fehlermeldung im Nichts enden (Handy wechselt WLAN/Mobilfunk, Bildschirm war aus) –
+      // darum regelmäßig prüfen: Vermittlungsserver weg → neu anmelden; Gast ohne Verbindung → neu wählen.
+      clearInterval(this.wd); this.wd = setInterval(() => {
+        if (this.closed) { clearInterval(this.wd); return; }
+        if (this.peer && this.peer.disconnected && !this.peer.destroyed) this.reconnectServer();
+        else if (this.role === 'guest' && !this.connected && Date.now() - (this.dialAt || 0) > 8000) this.dial();
+      }, 4000);
     });
   }
   reconnectServer() { if (this.closed || !this.peer || this.peer.destroyed) return; if (this.peer.disconnected) { try { this.peer.reconnect(); } catch (e) { /* */ } } }
   dial() {
     if (this.closed || !this.peer || this.peer.disconnected) return;
-    const c = this.peer.connect(PREFIX + this.code, { reliable: true }); this.attach(c);
+    this.dialAt = Date.now(); const c = this.peer.connect(PREFIX + this.code, { reliable: true }); this.attach(c);
   }
   retryDial(ms) { clearTimeout(this.rt); this.rt = setTimeout(() => { if (!this.connected && !this.closed) this.dial(); }, ms); }
   attach(c) {
@@ -71,7 +78,7 @@ export class Session {
     if (this.role === 'guest') this.retryDial(1500);
   }
   send(m) { if (this.conn && this.conn.open) { try { this.conn.send(enc(m)); return true; } catch (e) { /* */ } } this.queue.push(m); if (this.queue.length > 50) this.queue.shift(); return false; }
-  close() { this.closed = true; clearInterval(this.hb); clearTimeout(this.rt); try { this.conn && this.conn.open && this.conn.send(enc({ t: 'bye' })); } catch (e) { /* */ } setTimeout(() => { try { this.peer && this.peer.destroy(); } catch (e) { /* */ } }, 300); this.emit('closed'); }
+  close() { this.closed = true; clearInterval(this.hb); clearInterval(this.wd); clearTimeout(this.rt); try { this.conn && this.conn.open && this.conn.send(enc({ t: 'bye' })); } catch (e) { /* */ } setTimeout(() => { try { this.peer && this.peer.destroy(); } catch (e) { /* */ } }, 300); this.emit('closed'); }
 }
 
 export let session = null;

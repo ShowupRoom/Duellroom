@@ -70,3 +70,5 @@ Private App für zwei Spieler: Duelle mit dem echten EDOPro-Spielkern (ocgcore a
 - **Keine Banlist:** Im Advanced-Format kann statt TCG/OCG „Keine Banlist“ gewählt werden – dann gibt es keine Verbotsliste, keine Prüfung und keine Markierungen.
 
 Kartendaten und Skripte: Project Ignis (EDOPro). Kartenbilder werden zur Laufzeit von YGOPRODeck geladen. Yu-Gi-Oh! ist eine Marke von Konami; dies ist ein privates, nicht-kommerzielles Fanprojekt.
+
+- **Online-Duell stabil** (`HostLink`/`RemoteEngine` in `app/src/engine.js`, `app/src/net.js`): Leere Abfragen des Gasts (z. B. „Kette bilden?“ ohne Möglichkeit) beantwortet der Gastgeber selbst – kein Funk-Hin-und-Her. Antworten, die ankommen, während der Gastgeber noch animiert, werden aufgehoben (früher gingen sie verloren → Hänger von mehreren Sekunden bzw. für immer). Verlorene Nachrichten: Gastgeber sendet den letzten Schritt alle 3 s erneut, der Gast meldet seinen Stand alle 4 s. Wachhund in der Sitzung: stiller Verbindungsabbruch → automatisch neu wählen. Test: `node test/net-sim.mjs` (echter Spielkern, simuliertes Netz mit Verzögerung, 5–20 % Verlusten und Abbrüchen; läuft im CI).

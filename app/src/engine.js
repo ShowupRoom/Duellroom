@@ -98,32 +98,43 @@ export function maskEvents(evs, v) {
 }
 
 // ---- Gastgeber: leitet jeden Schritt (für den Gast maskiert) weiter und wartet auf dessen Antworten -------------
+// Robustheit: Antworten des Gasts, die ankommen, bevor der Gastgeber mit seinen Animationen fertig ist, werden aufgehoben (früher gingen sie verloren
+// → Hänger). Fehlt eine Antwort trotzdem (Funkloch), schickt der Gastgeber den letzten Schritt alle RESEND ms erneut, der Gast antwortet darauf noch einmal.
 export class HostLink {
+  static RESEND = 3000;
   constructor(sess, guestSeat) {
-    this.s = sess; this.gs = guestSeat; this.seq = 0; this.last = null; this.waiter = null;
-    sess.handle('resp', (m) => { if (this.waiter && m.seq === this.seq) { const w = this.waiter; this.waiter = null; w(m.resp); } });
+    this.s = sess; this.gs = guestSeat; this.seq = 0; this.last = null; this.waiter = null; this.early = null; this.ep = Math.random().toString(36).slice(2, 8); // ep: neue Zählung (Revanche / wiederhergestelltes Duell)
+    const take = (seq, resp) => {
+      if (resp === undefined || resp === null || seq !== this.seq || !this.last || this.last.r.kind !== 'prompt') return false;
+      if (this.waiter) { const w = this.waiter; this.waiter = null; w(resp); } else this.early = { seq, resp };
+      return true;
+    };
+    sess.handle('resp', (m) => { take(m.seq, m.resp); });
     sess.handle('sync', (m) => {
-      if (m.resp !== undefined && m.resp !== null && m.lastSeq === this.seq && this.waiter) { const w = this.waiter; this.waiter = null; w(m.resp); return; }
-      if (this.last && (m.lastSeq || 0) < this.seq) this.s.send(this.last);
+      if (take(m.lastSeq, m.resp)) return;
+      if (this.last && (m.lastSeq || 0) !== this.seq) this.s.send(this.last); // Gast hängt hinterher (oder kam neu dazu) → aktuellen Stand schicken
     });
   }
-  forward(st) {
+  /** auto = der Gastgeber beantwortet diese Frage des Gasts selbst (nichts zu entscheiden) → der Gast bekommt nur „warten“ */
+  forward(st, auto = false) {
     const r = st.r; let rr;
-    if (r.kind === 'end') rr = r; else if (r.msg.player === this.gs) rr = r; else rr = { kind: 'wait', player: r.msg.player };
-    this.seq++; this.last = { t: 'step', seq: this.seq, r: rr, evs: maskEvents(st.evs, this.gs), snap: maskSnap(st.snap, this.gs) };
+    if (r.kind === 'end') rr = r; else if (r.msg.player === this.gs && !auto) rr = r; else rr = { kind: 'wait', player: r.msg.player };
+    this.seq++; this.early = null; this.last = { t: 'step', ep: this.ep, seq: this.seq, r: rr, evs: maskEvents(st.evs, this.gs), snap: maskSnap(st.snap, this.gs) };
     this.s.send(this.last);
   }
-  // Wartet auf die Antwort des Gasts. Geht unterwegs eine Nachricht verloren (Funkloch ohne Neuverbindung), warten sonst beide ewig aufeinander –
-  // darum wird der letzte Schritt alle 4 s erneut geschickt (der Gast ignoriert Doppelte und meldet sich mit seiner Antwort zurück).
-  waitResp() { return new Promise((res) => { const t = setInterval(() => { if (this.waiter && this.last) this.s.send(this.last); }, 4000); this.waiter = (v) => { clearInterval(t); res(v); }; }); }
+  waitResp() {
+    if (this.early && this.early.seq === this.seq) { const v = this.early.resp; this.early = null; return Promise.resolve(v); }
+    return new Promise((res) => { const t = setInterval(() => { if (this.waiter && this.last) this.s.send(this.last); }, HostLink.RESEND); this.waiter = (v) => { clearInterval(t); res(v); }; });
+  }
   abort() { if (this.waiter) { const w = this.waiter; this.waiter = null; w(null); } }
 }
 
 // ---- Gast: bekommt Schritte vom Gastgeber, schickt nur eigene Antworten zurück -----------------------------------
 export class RemoteEngine {
+  static SYNC = 4000;
   constructor(sess) {
-    this.s = sess; this.inbox = []; this.waiter = null; this.lastSeq = 0; this.lastResp = null;
-    sess.handle('step', (m) => { if (m.seq <= this.lastSeq) { if (m.seq === this.lastSeq && this.lastResp && this.lastResp.seq === m.seq) this.sync(); return; } this.lastSeq = m.seq; this.lastResp = null; this.push(m); }); // doppelter Schritt: Antwort ging wohl verloren → erneut melden
+    this.s = sess; this.inbox = []; this.waiter = null; this.lastSeq = 0; this.lastResp = null; this.ep = null;
+    sess.handle('step', (m) => { if (m.ep && m.ep !== this.ep) { this.ep = m.ep; this.lastSeq = 0; this.lastResp = null; } if (m.seq <= this.lastSeq) { if (m.seq === this.lastSeq && this.lastResp && this.lastResp.seq === m.seq) this.sync(); return; } this.lastSeq = m.seq; this.lastResp = null; this.push(m); }); // doppelter Schritt: Antwort ging wohl verloren → erneut melden
     this.off = sess.on((ev) => { if (ev === 'open') this.sync(); });
   }
   sync() { this.s.send({ t: 'sync', lastSeq: this.lastSeq, resp: this.lastResp && this.lastResp.seq === this.lastSeq ? this.lastResp.resp : null }); }
@@ -132,7 +143,7 @@ export class RemoteEngine {
     if (resp !== undefined && resp !== null) { this.lastResp = { seq: this.lastSeq, resp }; this.s.send({ t: 'resp', seq: this.lastSeq, resp }); }
     if (this.inbox.length) return Promise.resolve(this.inbox.shift());
     // beim Warten alle 5 s den eigenen Stand melden – der Gastgeber schickt Fehlendes nach bzw. übernimmt eine verlorene Antwort
-    return new Promise((r) => { const t = setInterval(() => { if (this.waiter) this.sync(); }, 5000); this.waiter = (v) => { clearInterval(t); r(v); }; });
+    return new Promise((r) => { const t = setInterval(() => { if (this.waiter) this.sync(); }, RemoteEngine.SYNC); this.waiter = (v) => { clearInterval(t); r(v); }; });
   }
   abort() { if (this.waiter) { const w = this.waiter; this.waiter = null; w(null); } }
   destroy() { this.abort(); if (this.off) this.off(); }

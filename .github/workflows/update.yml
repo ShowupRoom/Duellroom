@@ -74,6 +74,10 @@ jobs:
         env:
           SRC: ${{ runner.temp }}/src
         run: node test/link-tribute.mjs
+      - name: Online-Protokoll unter Stress (Verluste, Abbrüche)
+        env:
+          SRC: ${{ runner.temp }}/src
+        run: node test/net-sim.mjs
       - name: Geänderte Listen im Repository sichern
         run: |
           git config user.name "duellraum-bot"
