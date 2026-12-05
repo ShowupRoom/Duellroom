@@ -9,7 +9,9 @@ export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)
 const PREFIX = 'duellraum-v1-';
 
 function peerOpts() {
-  const o = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
+  const o = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
+    // Rückfall, wenn die Handys sich nicht direkt erreichen (z. B. eins im Mobilfunk): öffentliches TURN-Relais
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }] } };
   const q = new URLSearchParams(location.search).get('peer'); // nur für Tests: eigener Vermittlungsserver
   if (q) { const [host, port] = q.split(':'); Object.assign(o, { host, port: +port || 9000, path: '/', secure: false }); }
   return o;
@@ -34,7 +36,7 @@ export class Session {
       let done = false;
       p.on('open', () => { if (!done) { done = true; res(); } this.setState(this.role === 'host' ? 'waiting' : 'connecting'); if (this.role === 'guest') this.dial(); });
       p.on('error', (e) => {
-        const t = e && e.type;
+        const t = e && e.type; this.lastErr = t || String(e);
         if (!done) { done = true; rej(new Error(t === 'unavailable-id' ? 'Dieser Raum-Code ist schon vergeben.' : t === 'network' || t === 'server-error' ? 'Keine Verbindung zum Vermittlungsserver – ist Internet an?' : 'Verbindungsfehler: ' + (t || e))); return; }
         if (t === 'peer-unavailable') { this.setState('notfound'); this.retryDial(4000); }
         else if (t === 'network' || t === 'disconnected' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') { this.setState('offline'); setTimeout(() => this.reconnectServer(), 2500); }
@@ -46,14 +48,18 @@ export class Session {
       clearInterval(this.wd); this.wd = setInterval(() => {
         if (this.closed) { clearInterval(this.wd); return; }
         if (this.peer && this.peer.disconnected && !this.peer.destroyed) this.reconnectServer();
-        else if (this.role === 'guest' && !this.connected && Date.now() - (this.dialAt || 0) > 8000) this.dial();
+        // Gast: nur neu wählen, wenn der Vermittlungsserver uns kennt (peer.open) und der letzte Versuch 20 s lang nichts gebracht hat –
+        // häufigeres Neuwählen stört die noch laufende Verbindungssuche (Handys im Mobilfunk brauchen dafür mehrere Sekunden)
+        else if (this.role === 'guest' && !this.connected && this.peer && this.peer.open && this.state !== 'notfound' && Date.now() - (this.dialAt || 0) > 20000) this.dial();
       }, 4000);
     });
   }
   reconnectServer() { if (this.closed || !this.peer || this.peer.destroyed) return; if (this.peer.disconnected) { try { this.peer.reconnect(); } catch (e) { /* */ } } }
   dial() {
     if (this.closed || !this.peer || this.peer.disconnected) return;
-    this.dialAt = Date.now(); const c = this.peer.connect(PREFIX + this.code, { reliable: true }); this.attach(c);
+    if (!this.peer.open) return; // ohne eigene Kennung beim Server ginge der Anruf ins Leere
+    for (const o of this.dials || []) { if (o !== this.conn && !o.open) { try { o.close(); } catch (e) { /* */ } } } // alten, hängenden Versuch beenden
+    this.dialAt = Date.now(); this.dials = []; const c = this.peer.connect(PREFIX + this.code, { reliable: true }); this.dials.push(c); this.attach(c);
   }
   retryDial(ms) { clearTimeout(this.rt); this.rt = setTimeout(() => { if (!this.connected && !this.closed) this.dial(); }, ms); }
   attach(c) {
