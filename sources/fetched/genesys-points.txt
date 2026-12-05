@@ -99,6 +99,7 @@ Chaospawn Bishop: 7
 Charge of the Light Brigade: 15
 Chicken Game: 10
 Chronomaly Vimana: 11
+Cielo, the Veil of Raise Moon: 7
 Clown Crew Biancaviso: 1
 Clown Crew Flair: 5
 Clown Crew Malabarisme: 10
@@ -377,6 +378,7 @@ Koa'ki Meiru Guardian: 4
 Koa'ki Meiru Overload: 4
 Koa'ki Meiru Sandman: 4
 Koa'ki Meiru Wall: 4
+Kulshe, the Beacon of Raise Moon: 4
 Kuriboh - Multiply!: 10
 Lady Labrynth of the Silver Castle: 40
 Laevatein, Generaider Boss of Shadows: 1
@@ -624,6 +626,7 @@ Seventh Tachyon: 11
 Shaddoll Fusion: 3
 Shaddoll Schism: 1
 Shared Ride: 1
+Sharna, the Blade of Raise Moon: 4
 Shiina, Twin Tempests of Celestial Thunder: 10
 Shining Umbral Horror: 7
 Shooting Riser Dragon: 33
@@ -652,6 +655,7 @@ Spell Power Attainment: 11
 Spell Shattering Sword: 5
 Spenta, the Magistus Sealer: 15
 Spright Starter: 11
+Squeeze, the New Moon of Raise Moon: 10
 Stardust Dragon - Victim Sanctuary: 15
 Stardust Sifr Divine Dragon: 21
 Starjunk Synchron: 1
@@ -689,6 +693,7 @@ Tenpai Dragon Genroku: 25
 Terraforming: 20
 That Grass Looks Greener: 33
 The Black Goat Laughs: 7
+The Bright Lights of Raise Moon: 10
 The Bystial Lubellion: 30
 The Chaotic Phantasmal Sacred Beasts: 21
 The Crimson King: 10
@@ -730,6 +735,8 @@ Tri-Brigade Mercourier: 5
 Triple Borrel Launch: 15
 Triple Tactics Talent: 40
 Triple Tactics Thrust: 11
+Trirealm Rift Delectation: 13
+Trirealm Rift Vilvortex: 20
 Trishula, Dragon of the Ice Barrier: 13
 True King of All Calamities: 100
 Tyrant's Tirade: 100
@@ -768,6 +775,11 @@ XX-Saber Gottoms: 100
 Yoa the Plague Ashtra: 3
 Zaborg the Mega Monarch: 100
 Zalen the Shackled Dragon: 13
+Zenet Cataract: 20
+Zenet Per Aarkh: 7
+Zenet Revelator Amenhotep: 3
+Zenet Revelator Nefertari: 5
+Zenet-Nakhte Sphinx: 25
 Zoodiac Barrage: 25
 Zoodiac Broadbull: 40
 Zoodiac Ratpier: 50
