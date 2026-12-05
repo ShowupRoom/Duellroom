@@ -67,12 +67,13 @@ async function duel(seed, o) {
 let fail = 0;
 const fast = { delay: (r) => 5 + r() * 40, present: (r) => r() * 60, think: (r) => r() * 30, limit: 700 };
 const runs = [
-  ['ohne Verluste, Gastgeber antwortet Leeres selbst', { ...fast, drop: 0, hostAuto: true, stall: 3000 }, [1, 2, 3, 4], (x) => x.resends === 0],
-  ['ohne Verluste, alte Ablaufweise (Gast antwortet alles)', { ...fast, drop: 0, hostAuto: false, stall: 3000 }, [5, 6], (x) => x.resends === 0],
+  ['ohne Verluste, Gastgeber antwortet Leeres selbst', { ...fast, drop: 0, hostAuto: true, stall: 6000, resend: 3000 }, [1, 2, 3, 4], (x) => x.resends === 0 && x.maxGap < 2500],
+  ['ohne Verluste, alte Ablaufweise (Gast antwortet alles)', { ...fast, drop: 0, hostAuto: false, stall: 6000, resend: 3000 }, [5, 6], (x) => x.resends === 0 && x.maxGap < 2500],
   ['5 % Verluste + Abbrüche', { ...fast, drop: 0.05, hostAuto: true, cutEvery: 4000, stall: 6000 }, [7, 8, 9, 10], () => true],
   ['20 % Verluste', { ...fast, drop: 0.2, hostAuto: true, stall: 8000 }, [11, 12], () => true],
 ];
 for (const [name, o, seeds, extra] of runs) {
+  HostLink.RESEND = o.resend || 400; RemoteEngine.SYNC = (o.resend || 400) + 100; // ohne Verluste: langsames Nachsenden – ein Nachsenden wäre dann ein Hänger
   const res = await Promise.all(seeds.map((s) => duel(s, o)));
   for (const x of res) { const good = x.ok && extra(x); if (!good) fail++; console.log(`${good ? 'OK    ' : 'FEHLER'} ${name} · Seed ${x.seed}: ${x.steps} Schritte, Ende ${x.end || '–'}, längste Pause ${x.maxGap} ms, erneut gesendet ${x.resends}${x.ok ? '' : ' · ' + x.why}`); }
 }

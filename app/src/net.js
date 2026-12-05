@@ -8,10 +8,12 @@ const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => ALPH[b % ALPH.length]).join('');
 const PREFIX = 'duellraum-v1-';
 
+// TURN-Relais: nötig, wenn die Handys sich nicht direkt erreichen (eins im Mobilfunk – Netzbetreiber verstecken Handys hinter
+// gemeinsamen Adressen). Zugangsdaten eines eigenen kostenlosen Kontos (z. B. Metered, 20 GB/Monat) hier eintragen; leer = nur direkte Verbindung.
+const TURN = [];
 function peerOpts() {
   const o = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
-    // Rückfall, wenn die Handys sich nicht direkt erreichen (z. B. eins im Mobilfunk): öffentliches TURN-Relais
-    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }] } };
+    ...TURN] } };
   const q = new URLSearchParams(location.search).get('peer'); // nur für Tests: eigener Vermittlungsserver
   if (q) { const [host, port] = q.split(':'); Object.assign(o, { host, port: +port || 9000, path: '/', secure: false }); }
   return o;
