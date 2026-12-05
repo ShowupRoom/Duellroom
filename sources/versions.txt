@@ -1,4 +1,4 @@
-CardScripts: 2026-12-05 e2ca3cf0
+CardScripts: 2026-12-05 8071a13e
 BabelCDB: 2026-12-04 3db6346
 LFLists: 2026-12-04 038204f
 windbot: 2026-08-27 bffe6b6
