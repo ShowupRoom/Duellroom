@@ -45,7 +45,7 @@ export async function joinRoom(code) {
 }
 const byIdIn = (fmt, id) => (id ? allDecks(fmt).find((d) => d.id === id && d.status !== 'entwurf') || null : null);
 function saveHost(s) { store.set('online.host', { fmt: s.fmt, list: s.list, deck: s.myDeck && s.myDeck.id }); }
-function pushSetup(s) { s.send({ t: 'setup', fmt: s.fmt, list: s.list, hostName: myName(), hostDeckName: s.myDeck ? s.myDeck.name : '' }); }
+function pushSetup(s) { s.send({ t: 'setup', v: VERSION, fmt: s.fmt, list: s.list, hostName: myName(), hostDeckName: s.myDeck ? s.myDeck.name : '' }); }
 
 function wireHost(s) {
   s.handle('hello', (m) => {
@@ -59,10 +59,14 @@ function wireHost(s) {
   s.handle('bye', () => { toast(`${s.guestName || 'Dein Gegenüber'} hat den Raum verlassen.`, 4000); s.guestDeck = null; s.emit('state'); });
 }
 function wireGuest(s) {
-  s.on((ev) => { if (ev === 'open') s.send({ t: 'hello', name: myName(), v: VERSION, inDuel: s.inDuel }); });
+  const hello = () => s.send({ t: 'hello', name: myName(), v: VERSION, inDuel: s.inDuel });
+  s.on((ev) => { if (ev === 'open') hello(); });
+  // Kommt die Antwort des Gastgebers (Format, Banlist) nicht an, fragt der Gast alle 3 s erneut – vorher blieb „Deck wählen“ dann für immer weg
+  clearInterval(s.helloT); s.helloT = setInterval(() => { if (s.closed) { clearInterval(s.helloT); return; } if (s.connected && !s.fmt && !s.inDuel) hello(); }, 3000);
   s.handle('setup', (m) => {
-    const changed = m.fmt !== s.fmt || m.list !== s.list; Object.assign(s, { fmt: m.fmt, list: m.list, hostName: m.hostName, hostDeckName: m.hostDeckName });
-    if (changed) { const last = store.get('online.guest.' + m.fmt); s.myDeck = byIdIn(m.fmt, last) || null; if (s.myDeck && m.fmt === 'advanced' && m.list !== 'none' && s.myDeck.list !== m.list && !s.myDeck.custom) s.myDeck = null; if (s.myDeck) s.send({ t: 'deck', deck: slim(s.myDeck), name: myName() }); }
+    const changed = m.fmt !== s.fmt || m.list !== s.list; Object.assign(s, { fmt: m.fmt, list: m.list, hostName: m.hostName, hostDeckName: m.hostDeckName, hostV: m.v || null });
+    if (changed) { const last = store.get('online.guest.' + m.fmt); s.myDeck = byIdIn(m.fmt, last) || null; if (s.myDeck && m.fmt === 'advanced' && m.list !== 'none' && s.myDeck.list !== m.list && !s.myDeck.custom) s.myDeck = null; }
+    if (s.myDeck) s.send({ t: 'deck', deck: slim(s.myDeck), name: myName() }); // auch nach Neuverbindung: der Gastgeber kennt das Deck sicher
     s.emit('state');
   });
   s.handle('start', (m) => {
@@ -142,7 +146,9 @@ screens.lobby = () => {
       body.append(h('button', { class: 'btn pri lg', disabled: !ready, onclick: () => hostStart(s) }, ready ? '⚔  Duell starten' : !s.connected ? 'Warte auf Mitspielerin …' : !s.myDeck ? 'Wähle dein Deck' : 'Warte auf ihr Deck …'));
     } else {
       body.append(h('div', { class: 'panel col' }, h('div', { class: 'small muted' }, 'Raum'), h('div', { class: 'room-code sm' }, s.code), h('div', null, 'Format: ', h('b', null, fmtTitle(s))), s.hostName ? h('div', { class: 'small muted' }, `Gastgeber: ${s.hostName}${s.hostDeckName ? ' · spielt „' + s.hostDeckName + '“' : ''}`) : null));
-      body.append(deckBox('Dein Deck', s.myDeck, s.connected && !!s.fmt, (d) => { s.myDeck = d; store.set('online.guest.' + s.fmt, d.id); s.send({ t: 'deck', deck: slim(d), name: myName() }); }, s.fmt ? 'Noch kein Deck gewählt' : 'Warte auf den Gastgeber …'));
+      if (s.hostV && s.hostV !== VERSION) body.append(h('div', { class: 'net-st warn' }, '⚠ Ihr habt verschiedene App-Versionen. ', h('button', { class: 'btn sm', onclick: () => location.reload() }, '🔄 Neu laden')));
+      if (!s.fmt) body.append(h('div', { class: 'net-st' }, s.connected ? '⏳ Hole die Einstellungen vom Gastgeber …' : '⏳ Noch nicht verbunden – sobald die Verbindung steht, kannst du dein Deck wählen.'));
+      body.append(deckBox('Dein Deck', s.myDeck, !!s.fmt, (d) => { s.myDeck = d; store.set('online.guest.' + s.fmt, d.id); s.send({ t: 'deck', deck: slim(d), name: myName() }); }, s.fmt ? 'Noch kein Deck gewählt' : 'Warte auf den Gastgeber …'));
       body.append(h('label', { class: 'chip', style: 'align-self:flex-start' }, h('input', { type: 'checkbox', checked: settings.tutor, onchange: (e) => { settings.tutor = e.target.checked; } }), ' Tutor-Tipps für mich'));
       body.append(h('div', { class: 'net-st' }, s.myDeck ? `✔ Bereit – ${s.hostName || 'der Gastgeber'} startet das Duell.` : 'Wähle dein Deck, dann kann es losgehen.'));
     }
