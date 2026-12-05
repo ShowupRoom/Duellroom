@@ -17,7 +17,7 @@ import './onboard.js';
 import './book.js';
 import './academy.js';
 import { readChallengeFromUrl } from './record.js';
-import { readDeckFromUrl } from './deckshare.js';
+import { readDeckFromUrl, readDecksFromUrl } from './deckshare.js';
 import { libLoop } from './combolib.js';
 import './match.js';
 import { checkNews } from './news.js';
@@ -50,6 +50,7 @@ try { const k = 'dr.starts'; localStorage.setItem(k, String((+localStorage.getIt
 // Kombo-Bibliothek: eigene Decks im Hintergrund durchsuchen (pausiert während eines Duells)
 setTimeout(() => { libLoop().catch(() => {}); }, 6000);
 
+if (new URLSearchParams(location.search).get('decks')) { const t0 = Date.now(); const w = setInterval(() => { if (document.body.dataset.done || Date.now() - t0 > 60000) { clearInterval(w); readDecksFromUrl().then((ok) => { if (ok) import('./nav.js').then((n) => n.go('deckhub')); }).catch(() => {}); } }, 300); }
 // Deck per Link (…?deck=…): nach Rückfrage bei „Meine Decks“ speichern und im Editor öffnen
 if (new URLSearchParams(location.search).get('deck')) { const t0 = Date.now(); const w = setInterval(() => { if (document.body.dataset.done || Date.now() - t0 > 60000) { clearInterval(w); readDeckFromUrl((d) => import('./nav.js').then((n) => n.go('editor', { deck: d }))).catch(() => {}); } }, 300); }
 
@@ -63,7 +64,7 @@ if (new URLSearchParams(location.search).get('deck')) { const t0 = Date.now(); c
     }, 300); } }
 
 // Neuigkeiten nach einer Aktualisierung (neue Karten, Banlists, deutsche Texte, App-Änderungen) – auf dem Startbildschirm melden
-{ const t0 = Date.now(); const w = setInterval(() => { if (!document.body.dataset.done && Date.now() - t0 < 90000) return; clearInterval(w); let n = 0; const tryShow = () => { const free = !document.querySelector('.modal') && !(window.__duel && !window.__duel.stopped) && !new URLSearchParams(location.search).get('deck') && !new URLSearchParams(location.search).get('join'); if (free) checkNews().catch(() => {}); else if (++n < 40) setTimeout(tryShow, 3000); }; setTimeout(tryShow, 1500); }, 400); }
+{ const t0 = Date.now(); const w = setInterval(() => { if (!document.body.dataset.done && Date.now() - t0 < 90000) return; clearInterval(w); let n = 0; const tryShow = () => { const free = !document.querySelector('.modal') && !(window.__duel && !window.__duel.stopped) && !new URLSearchParams(location.search).get('deck') && !new URLSearchParams(location.search).get('decks') && !new URLSearchParams(location.search).get('join'); if (free) checkNews().catch(() => {}); else if (++n < 40) setTimeout(tryShow, 3000); }; setTimeout(tryShow, 1500); }, 400); }
 
 // Herausforderung per Link (…?ch=…): ins Duellbuch übernehmen
 try { const ch = readChallengeFromUrl(); if (ch) setTimeout(() => { import('./nav.js').then((n) => n.go('book')); }, 1500); } catch (e) { /* */ }

@@ -48,6 +48,10 @@ export const expand = (l) => l.flatMap(([c, n]) => Array(n).fill(c));
 
 // ---- Eigene Decks ----------------------------------------------------------
 export const customDecks = () => store.get('decks', []);
+// Decks vom anderen Handy (beim Verbinden im Online-Raum automatisch übertragen) – nutzbar wie eigene, ändern = Kopie in „Meine Decks“
+export const PARTNER_GRP = 'Vom anderen Handy';
+export const partnerDecks = () => { const r = store.get('partnerDecks', null); return r && Array.isArray(r.decks) ? r.decks.map((d) => ({ ...d, id: 'p-' + d.id, grp: PARTNER_GRP, sub: r.by ? 'von ' + r.by : '', partner: true, status: 'ok', repairs: [] })) : []; };
+export const savePartnerDecks = (by, decks) => store.set('partnerDecks', { by, t: Date.now(), decks });
 export function saveCustom(deck) {
   const all = customDecks(); const i = all.findIndex((d) => d.id === deck.id);
   const rec = { ...deck, custom: true, grp: 'Meine Decks', updated: Date.now() }; delete rec.tutor;
@@ -78,7 +82,8 @@ export function stArgs(deck) {
 }
 export function allDecks(fmt) {
   const mine = customDecks().filter((d) => !fmt || d.fmt === fmt).map((d) => ({ ...d, grp: 'Meine Decks', sub: '', status: d.status || 'ok', repairs: d.repairs || [] }));
-  return [...mine, ...App.decks.filter((d) => !fmt || d.fmt === fmt)];
+  const pd = partnerDecks().filter((d) => !fmt || d.fmt === fmt);
+  return [...mine, ...pd, ...App.decks.filter((d) => !fmt || d.fmt === fmt)];
 }
 
 // ---- Karten-Hilfen -----------------------------------------------------------

@@ -30,12 +30,12 @@ export function deckArt(d) { const t = withTutor(d).tutor; return (t.keys?.bosse
 const stat = (d) => { const s = store.get('stats', {})[d.id]; return s ? `${s.w}–${s.l}` : ''; };
 const lazy = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { lazy.unobserve(e.target); const im = e.target; wantImage(im, 'crop', +im.dataset.code); } }, { rootMargin: '300px' }) : null;
 export function deckTile(d, onclick) {
-  const t = withTutor(d).tutor; const art = deckArt(d); const cons = t.cons; const own = d.custom || d.grp === 'Dennis’ Decks';
+  const t = withTutor(d).tutor; const art = deckArt(d); const cons = t.cons; const own = d.custom || d.partner || d.grp === 'Dennis’ Decks';
   const im = h('img', { alt: '', draggable: 'false', 'data-code': art || '' });
   if (art) { if (lazy) lazy.observe(im); else wantImage(im, 'crop', art); }
   const k = cons ? h('span', { class: 'dt-k ' + (cons.s >= 72 ? 'ok' : cons.s >= 50 ? 'warn' : 'bad'), title: 'Konsistenz: wie oft die Starthand das Deck ins Laufen bringt (0–100)' }, h('i', { style: `--v:${cons.s}%` }), '🎯 ' + cons.s) : null;
   return h('button', { class: 'dk-tile' + (own ? ' own' : ''), onclick, title: d.name },
-    h('div', { class: 'dt-art' }, im, h('span', { class: 'dt-ph' }, (d.name || '?').slice(0, 1)), own ? h('span', { class: 'dt-own' }, d.custom ? '★ Eigenes' : '★ Dennis') : null, stat(d) ? h('span', { class: 'dt-wl', title: 'Siege–Niederlagen' }, stat(d)) : null),
+    h('div', { class: 'dt-art' }, im, h('span', { class: 'dt-ph' }, (d.name || '?').slice(0, 1)), own ? h('span', { class: 'dt-own' }, d.custom ? '★ Eigenes' : d.partner ? '★ ' + ((d.sub || '').replace(/^von /, '') || 'Partner') : '★ Dennis') : null, stat(d) ? h('span', { class: 'dt-wl', title: 'Siege–Niederlagen' }, stat(d)) : null),
     h('div', { class: 'dt-i' }, h('div', { class: 'dt-n' }, d.name), h('div', { class: 'dt-s' }, [d.sub && d.sub.replace(/^\d /, '').length > 1 ? d.sub.replace(/^\d /, '') : null, t.style].filter(Boolean).join(' · ') || ' '),
       h('div', { class: 'dt-b' }, k, d.fmt === 'advanced' && d.list === 'none' ? h('span', { class: 'dt-tag' }, 'ohne Banlist') : null)));
 }

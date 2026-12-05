@@ -1,6 +1,6 @@
 // Online-Raum: Gastgeber eröffnet mit Code, Partnerin tritt an ihrem Handy bei, jeder wählt sein Deck.
 import { h, clear, toast, rand32 } from './util.js';
-import { App, FORMAT_INFO, allDecks, withTutor, ADV_LISTS, LIST_NAME } from './data.js';
+import { App, FORMAT_INFO, allDecks, withTutor, ADV_LISTS, LIST_NAME, customDecks, count, savePartnerDecks } from './data.js';
 import { openModal, confirmBox } from './ui.js';
 import { go, back, root as navRoot, screens, setGuard } from './nav.js';
 import { store } from './store.js';
@@ -10,6 +10,9 @@ import { settings, deckArt } from './screens.js';
 import { cardEl } from './cards.js';
 
 const hdr = (title, sub, onBack) => h('div', { class: 'hd' }, h('button', { class: 'ibtn', onclick: onBack || (() => back()) }, '←'), h('h2', null, title, sub ? h('div', { class: 'sub' }, sub) : null));
+// eigene Decks ans andere Handy schicken (beim Verbinden) – dort erscheinen sie unter „Vom anderen Handy“
+const sendMyDecks = (s) => { const L = customDecks().filter((d) => count(d.main) > 0).map((d) => ({ id: d.id, name: d.name, fmt: d.fmt, list: d.list, main: d.main, extra: d.extra, side: d.side || [] })); s.send({ t: 'mydecks', by: myName(), decks: L }); };
+const takeDecks = (m) => { const before = store.get('partnerDecks', null); savePartnerDecks(m.by || '', m.decks || []); const n = (m.decks || []).length; const was = before && before.decks ? before.decks.length : -1; if (n && n !== was) toast(`${n} Decks von ${m.by || 'deinem Gegenüber'} sind jetzt auf diesem Handy (unter „Vom anderen Handy“).`, 3500); };
 const slim = (d) => (d ? { id: d.id, name: d.name, fmt: d.fmt, list: d.list, main: d.main, extra: d.extra, side: d.side || [], tutor: withTutor(d).tutor, custom: d.custom, sub: d.sub, grp: d.grp } : null);
 const fmtTitle = (s) => (s.fmt ? FORMAT_INFO[s.fmt].title + (s.fmt === 'advanced' ? ' · ' + (s.list === 'none' ? 'ohne Banlist' : (s.list || 'tcg').toUpperCase()) : '') : '–');
 
@@ -49,18 +52,20 @@ function pushSetup(s) { s.send({ t: 'setup', v: VERSION, fmt: s.fmt, list: s.lis
 
 function wireHost(s) {
   s.handle('hello', (m) => {
-    s.guestName = m.name || 'Gast'; if (m.v && m.v !== VERSION) toast('Hinweis: Ihr nutzt unterschiedliche App-Versionen – bitte beide neu laden.', 5000);
+    sendMyDecks(s); s.guestName = m.name || 'Gast'; if (m.v && m.v !== VERSION) toast('Hinweis: Ihr nutzt unterschiedliche App-Versionen – bitte beide neu laden.', 5000);
     if (s.inDuel && s.duelConf) { if (!m.inDuel) s.send({ t: 'start', conf: { ...s.guestConf, resume: true } }); }
     else pushSetup(s);
     s.emit('state');
   });
   s.handle('deck', (m) => { s.guestDeck = m.deck; s.emit('state'); });
+  s.handle('mydecks', takeDecks);
   s.handle('rematch', () => { if (!s.inDuel) hostStart(s); });
   s.handle('bye', () => { toast(`${s.guestName || 'Dein Gegenüber'} hat den Raum verlassen.`, 4000); s.guestDeck = null; s.emit('state'); });
 }
 function wireGuest(s) {
   const hello = () => s.send({ t: 'hello', name: myName(), v: VERSION, inDuel: s.inDuel });
-  s.on((ev) => { if (ev === 'open') hello(); });
+  s.on((ev) => { if (ev === 'open') { hello(); sendMyDecks(s); } });
+  s.handle('mydecks', takeDecks);
   // Kommt die Antwort des Gastgebers (Format, Banlist) nicht an, fragt der Gast alle 3 s erneut – vorher blieb „Deck wählen“ dann für immer weg
   clearInterval(s.helloT); s.helloT = setInterval(() => { if (s.closed) { clearInterval(s.helloT); return; } if (s.connected && !s.fmt && !s.inDuel) hello(); }, 3000);
   s.handle('setup', (m) => {

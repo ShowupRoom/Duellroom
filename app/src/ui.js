@@ -17,7 +17,7 @@ export function openModal({ title, body, footer, center = false, cls = '', onClo
 }
 export function confirmBox(title, text, yes = 'Ja', no = 'Abbrechen', danger = false) {
   return new Promise((res) => {
-    const m = openModal({ title, center: true, body: h('p', { style: 'margin:6px 0 10px' }, text), footer: [h('button', { class: 'btn ghost', onclick: () => { res(false); m.close(); } }, no), h('button', { class: 'btn ' + (danger ? 'red' : 'pri'), onclick: () => { res(true); m.close(); } }, yes)], onClose: () => res(false) });
+    const m = openModal({ title, center: true, body: h('p', { style: 'margin:6px 0 10px;white-space:pre-line' }, text), footer: [h('button', { class: 'btn ghost', onclick: () => { res(false); m.close(); } }, no), h('button', { class: 'btn ' + (danger ? 'red' : 'pri'), onclick: () => { res(true); m.close(); } }, yes)], onClose: () => res(false) });
   });
 }
 const aiNote = (code) => { const t = App.lang !== 'en' && App.de && App.de.get(code); return t && t[3] ? h('div', { class: 'cinfo-ai' }, '🤖 Vorläufige KI-Übersetzung – es gibt noch keinen offiziellen deutschen Text. Er wird automatisch übernommen, sobald er erscheint.') : null; };

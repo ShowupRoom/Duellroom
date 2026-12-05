@@ -83,7 +83,7 @@ const MODES = [
 screens.setup = ({ fmt, demo, list: listP, mode: modeP }) => {
   const saved = store.get('setup.' + fmt, {}); const info = FORMAT_INFO[fmt]; const G = store.get('cfg.demo', {}); // Kombo-Ansicht und KI-Stärke stehen auch in den Einstellungen – dort gilt dasselbe
   let st = { mode: demo ? 'demo' : (modeP || (saved.mode === 'bot' || saved.mode === 'demo' ? 'ai' : (saved.mode || 'hot'))), demoOpp: G.opp || saved.demoOpp || 'passive', demoGoal: G.goal || saved.demoGoal || 'balance', demoMs: G.ms !== undefined ? G.ms : (saved.demoMs === undefined ? 15000 : saved.demoMs), level: store.get('cfg.level', null) || saved.level || 'normal', names: saved.names || settings.names, decks: saved.decks || [null, null], list: listP || saved.list || 'tcg', first: saved.first || 'random' };
-  const pool = () => allDecks(fmt).filter((d) => d.status !== 'entwurf' && (fmt !== 'advanced' || st.list === 'none' || ((d.custom || d.grp === 'Dennis’ Decks') || d.list === st.list)));
+  const pool = () => allDecks(fmt).filter((d) => d.status !== 'entwurf' && (fmt !== 'advanced' || st.list === 'none' || ((d.custom || d.partner || d.grp === 'Dennis’ Decks') || d.list === st.list)));
   const byId = (id) => id && allDecks(fmt).find((d) => d.id === id);
   const start = () => {
     const ds = st.decks.map(byId); if (st.mode === 'demo' && st.demoOpp !== 'ai') ds[1] = ds[0]; // der stille Gegner braucht nur irgendein Deck
@@ -144,14 +144,14 @@ function deckMini(d) {
 }
 
 // ---- Deck wählen ----------------------------------------------------------------
-const GROUP_ORDER = ['Meine Decks', 'Dennis’ Decks', 'Beliebte Decks', 'Turnier-Decks', 'Archetypen', 'Mechaniken', 'Master Duel', 'Anime', 'Structure Decks', 'Promo-Decks', 'Starter Decks', 'Weltmeisterschaft', 'Entwürfe'];
+const GROUP_ORDER = ['Meine Decks', 'Vom anderen Handy', 'Dennis’ Decks', 'Beliebte Decks', 'Turnier-Decks', 'Archetypen', 'Mechaniken', 'Master Duel', 'Anime', 'Structure Decks', 'Promo-Decks', 'Starter Decks', 'Weltmeisterschaft', 'Entwürfe'];
 screens.decks = ({ fmt, list, title, onPick }) => {
-  const decks = allDecks(fmt).filter((d) => fmt !== 'advanced' || list === 'none' || ((d.custom || d.grp === 'Dennis’ Decks') || d.list === list));
+  const decks = allDecks(fmt).filter((d) => fmt !== 'advanced' || list === 'none' || ((d.custom || d.partner || d.grp === 'Dennis’ Decks') || d.list === list));
   const root = h('div', { class: 'screen dk-scr' }, hdr(title || 'Deck wählen', FORMAT_INFO[fmt].title + (fmt === 'advanced' ? ' · ' + (list === 'none' ? 'ohne Banlist' : list.toUpperCase()) : '')));
   const openDeck = (d) => {
     const m = openModal({ title: d.name, cls: 'tall', body: deckDetail(d), footer: onPick ? [h('button', { class: 'btn ghost', onclick: () => m.close() }, 'Zurück'), h('button', { class: 'btn pri', onclick: () => { m.close(); onPick(d); back(); setTimeout(() => { const el = $('#app .screen'); el && el.refresh && el.refresh(); }, 30); } }, '✓ Dieses Deck nehmen')] : [h('button', { class: 'btn', onclick: () => m.close() }, 'Schließen')] });
   };
-  const B = deckBrowser({ key: 'pick', groups: GROUP_ORDER, decks: () => decks, open: openDeck, prefer: ['Meine Decks', 'Dennis’ Decks', 'Beliebte Decks', 'Turnier-Decks'],
+  const B = deckBrowser({ key: 'pick', groups: GROUP_ORDER, decks: () => decks, open: openDeck, prefer: ['Meine Decks', 'Vom anderen Handy', 'Dennis’ Decks', 'Beliebte Decks', 'Turnier-Decks'],
     empty: (g, q) => (g === 'Meine Decks' && !q ? 'Noch keine eigenen Decks. In der Deck-Werkstatt kannst du welche bauen.' : 'Nichts gefunden.') });
   root.append(B.top, B.body); B.render(); return root;
 };
