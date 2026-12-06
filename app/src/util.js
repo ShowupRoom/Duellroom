@@ -1,6 +1,8 @@
 // Kleine Helfer: DOM-Bau, Töne, Zufall
 /** Hook für Anzeigetexte (App: englische Kartennamen in „…“ durch deutsche ersetzen) */
 export const textHook = { fn: null };
+// append(…) mit null/undefined/false (aus „x ? … : null“) würde sonst den Text „null“ einfügen – hier für die ganze App weggefiltert
+if (typeof Element !== 'undefined' && !Element.prototype.__dr) { const ap = Element.prototype.append; Element.prototype.append = function (...a) { return ap.apply(this, a.filter((x) => x != null && x !== false)); }; Element.prototype.__dr = 1; }
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   if (props) for (const [k, v] of Object.entries(props)) {

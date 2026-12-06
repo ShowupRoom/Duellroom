@@ -96,6 +96,12 @@ class Duel {
       const meW = myL - 8 - sp.l - 6, opW = opR - (SIDER + 10 + sp.r) - 6;
       const st = R.style; st.setProperty('--plme', Math.round(Math.max(112, Math.min(230, meW))) + 'px'); st.setProperty('--plop', Math.round(Math.max(112, Math.min(230, opW))) + 'px');
       R.classList.toggle('pl-tight', meW < 150 || opW < 150);
+      // Lebenspunkte dürfen nicht unter dem Bild verschwinden (Gegner-Schild ist bei verschobenem Feld schmal): Schrift so weit verkleinern, bis sie passt
+      for (const n of R.querySelectorAll('.d-strip .lpn')) {
+        n.style.fontSize = ''; const av = n.closest('.d-strip').querySelector('.st-av'); if (!av) continue;
+        const opp = !!n.closest('.d-strip.opp'); const rg = document.createRange(); rg.selectNodeContents(n); const fits = () => { const a = av.getBoundingClientRect(), b = rg.getBoundingClientRect(); return opp ? b.right <= a.left - 1 : b.left >= a.right + 1; };
+        let fs = parseFloat(getComputedStyle(n).fontSize) || 24; for (let i = 0; i < 14 && !fits() && fs > 13; i++) { fs -= 1; n.style.fontSize = fs + 'px'; }
+      }
     } catch (e) { /* nur Optik */ }
   }
   /** Querformat (MD-Feld): links die Karten-Spalte, rechts das Phasenrad – das Feld wird dazwischen eingepasst, damit die Spalte nichts verdeckt.
@@ -677,9 +683,9 @@ class Duel {
     const ICO = { attack: '⚔ ', activate: '⚡ ', summon: '⇧ ', special: '✦ ', set: '▣ ', spellset: '▣ ', pos: '⟳ ' }; const actBtns = acts.map((a) => h('button', { class: 'btn ' + (a.kind === 'attack' ? 'red' : a.pri ? 'pri' : ''), onclick: () => { this.closeSheet(); this.answer(a.resp); } }, (ICO[a.kind] || '') + a.label));
     const none = !acts.length && own && this.selKey === k && this.pending && this.pending.kind === 'idle' ? h('div', { class: 'small muted', style: 'margin-top:6px' }, 'Mit dieser Karte ist gerade keine Aktion möglich.') : null;
     if (land) {
-      this.sheet.append(h('button', { class: 'sh-x mdx', onclick: () => { this.sheetOff = true; this.sheet.classList.remove('show'); } }, '✕'), actBtns.length ? h('div', { class: 'sh-acts top' }, actBtns) : null, head, txt || h('div', { class: 'sh-t muted' }, 'Der Gegner hat diese Karte verdeckt gelegt.'));
+      this.sheet.append(...[h('button', { class: 'sh-x mdx', onclick: () => { this.sheetOff = true; this.sheet.classList.remove('show'); } }, '✕'), actBtns.length ? h('div', { class: 'sh-acts top' }, actBtns) : null, head, txt || h('div', { class: 'sh-t muted' }, 'Der Gegner hat diese Karte verdeckt gelegt.')].filter(Boolean)); // null nicht als Text „null“ anhängen
     } else { // Aktionen ganz oben, damit sie ohne Scrollen sichtbar sind
-      this.sheet.append(h('button', { class: 'sh-x', onclick: () => this.closeSheet() }, '✕'), actBtns.length ? h('div', { class: 'sh-acts top' }, actBtns) : none, head, txt);
+      this.sheet.append(...[h('button', { class: 'sh-x', onclick: () => this.closeSheet() }, '✕'), actBtns.length ? h('div', { class: 'sh-acts top' }, actBtns) : none, head, txt].filter(Boolean));
       if (vis) this.sheet.append(h('button', { class: 'btn ghost sm', style: 'margin-top:8px', onclick: () => this.info(c.code) }, 'Ganzen Text'));
     }
     const box = this.sheet.querySelector('.sh-t');
