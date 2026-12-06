@@ -6,7 +6,7 @@ import { App, FORMAT_INFO, allDecks, customDecks, deleteCustom, withTutor, count
 import { openModal, confirmBox } from './ui.js';
 import { go, back, screens } from './nav.js';
 import { store } from './store.js';
-import { cardEl, cfg as imgCfg, setImages, idbCount, storageInfo, setFieldFull, fieldCfg, setFullArt } from './cards.js';
+import { cardEl, cfg as imgCfg, setImages, idbCount, storageInfo, setFieldFull, fieldCfg } from './cards.js';
 import { settings, deckRow, deckDetail, dataPanels, isApp, installApp, hydrate } from './screens.js';
 import { importDialog, toYdk } from './editor.js';
 import { shareAllDecks } from './deckshare.js';
@@ -136,7 +136,6 @@ screens.settings = () => {
       toggle('Tutor sucht im Hintergrund', 'Wie in der Kombo-Ansicht: Während du am Zug bist, sucht der Tutor ab deiner Hand den besten Zug und verbessert den Vorschlag laufend. Aus = nur einfache Regel-Tipps.', () => store.get('tutor.bg', true), (v) => store.set('tutor.bg', v)),
       choice('Suchdauer pro Zug', 'Wie lange der Tutor nach einem besseren Plan sucht (er zeigt schon vorher Zwischenergebnisse).', [[8000, '8 s'], [15000, '15 s'], [30000, '30 s']], () => store.get('tutor.ms', 15000), (v) => store.set('tutor.ms', v)),
       choice('Startlebenspunkte', 'Gilt für alle Formate außer Speed Duell (dort immer 4000).', [[4000, '4000'], [8000, '8000'], [16000, '16000']], () => settings.lp, (v) => { settings.lp = v; }),
-      choice('Kartenbilder', 'Normal wie die gedruckte Karte – oder Full Art: das Kunstbild über die ganze Karte, Name und Werte darüber. Der Kartentext steht wie immer in der Kartenansicht daneben.', [['normal', 'Normal'], ['fa', 'Full Art']], () => (imgCfg.fullart ? 'fa' : 'normal'), (v) => setFullArt(v === 'fa')),
       choice('Karten auf dem Feld', 'Ganze Karte wie in den Fenstern oder nur das Kunstbild mit farbigem Rahmen.', [['full', 'Ganze Karte'], ['art', 'Nur Kunst']], () => (fieldCfg.full ? 'full' : 'art'), (v) => setFieldFull(v === 'full')));
     else if (P === 'look') out.push(
       choice('Spielfeld-Ansicht', 'Master Duel: schräges Feld, LP-Plaketten in den Ecken, runde Knöpfe, Karteninfo über „i“. Klassisch: flaches Feld mit Karteninfo links (nur Querformat).', [['md', 'Master Duel'], ['classic', 'Klassisch']], () => store.get('layout', 'md'), (v) => store.set('layout', v)),

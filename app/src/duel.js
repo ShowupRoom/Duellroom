@@ -13,7 +13,7 @@ import { h, clear, sleep, toast, shuffled, beep, rand32, zkey as key } from './u
 import { App, MODES, FORMATS, fmtById, expand, nameOf, cardOf, cleanName, withTutor, descOf } from './data.js';
 import { DuelAI } from '../../src/ai.mjs';
 import { randomResponse, OcgResponseType as R, OcgMessageType as MSG, SelectIdleCMDAction as IA, SelectBattleCMDAction as BA, LOC, MSG_NAME } from '../../src/core.mjs';
-import { cardEl, fieldEl, fieldCfg, setFieldFull, warmDeck, cfg as imgCfg, setFullArt } from './cards.js';
+import { cardEl, fieldEl, fieldCfg, setFieldFull, warmDeck } from './cards.js';
 import { openModal, confirmBox, cardInfoBody } from './ui.js';
 import { effectView, mergeViews, markNode, revealMark } from './effecttext.js';
 import { screens, back, replace, root as navRoot, setGuard } from './nav.js';
@@ -754,7 +754,6 @@ class Duel {
       h('button', { class: 'btn', onclick: () => { const nx = !this.anim ? 'fast' : this.tempo === 'fast' ? 'normal' : 'off'; this.anim = nx !== 'off'; if (nx !== 'off') this.tempo = nx; store.set('anim', this.anim); store.set('tempo', this.tempo); this.root.classList.toggle('fxfast', this.tempo === 'fast'); toast({ fast: 'Effekte: schnell', normal: 'Effekte: normal', off: 'Effekte: aus' }[nx]); m.close(); } }, `✨ Effekte: ${!this.anim ? 'aus' : this.tempo === 'fast' ? 'schnell' : 'normal'}`),
       this.ai ? h('button', { class: 'btn', onclick: () => { const ks = Object.keys(AIP); this.aiPace = ks[(ks.indexOf(this.aiPace) + 1) % ks.length]; store.set('aipace', this.aiPace); toast(`KI-Tempo: ${AIP[this.aiPace].name}`); m.close(); this.menu(); } }, `🐢 KI-Tempo: ${AIP[this.aiPace].name}`) : null,
       this.conf.human[this.viewer] && !this.demo && !this.conf.lesson && !this.conf.replay ? h('button', { class: 'btn', onclick: () => { m.close(); this.setTutor(!this.conf.tutor); } }, this.conf.tutor ? '💡 Tutor ausschalten' : '💡 Tutor einschalten') : null,
-      h('button', { class: 'btn', onclick: () => { setFullArt(!imgCfg.fullart); m.close(); this.render(); toast(imgCfg.fullart ? 'Kartenbilder: Full Art' : 'Kartenbilder: normal'); } }, `🖼 Kartenbilder: ${imgCfg.fullart ? 'Full Art' : 'normal'}`),
       h('button', { class: 'btn', onclick: () => { setFieldFull(!fieldCfg.full); m.close(); this.render(); toast(fieldCfg.full ? 'Feldkarten: ganzes Kartenbild' : 'Feldkarten: Kunst mit Rahmen'); } }, `🃏 Feldkarten: ${fieldCfg.full ? 'ganze Karte' : 'Kunst + Rahmen'}`),
       this.demo ? h('button', { class: 'btn', onclick: () => { m.close(); this.demoRestart(); } }, '🔁 Neue Starthand') : h('button', { class: 'btn', onclick: () => { m.close(); this.surrender(); } }, '🏳 Aufgeben'),
       h('button', { class: 'btn red', onclick: async () => { m.close(); if (this.net) { if (await confirmBox('Duell verlassen?', 'Das Online-Duell wird für beide beendet.', 'Verlassen', 'Weiterspielen', true)) { this.net.send({ t: 'leave' }); this.destroy(); netMenu(); } } else back(); } }, '⟵ Duell verlassen')), footer: h('button', { class: 'btn', onclick: () => m.close() }, 'Weiterspielen') });

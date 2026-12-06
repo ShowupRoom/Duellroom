@@ -63,15 +63,3 @@ h1,h2,h3,h4{margin:0;font-weight:700}
 @media (min-width:900px){body{font-size:16px}}
 .cinfo-top{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}.cinfo-n{font-size:19px;font-weight:700;margin-bottom:2px}.cinfo-t{white-space:pre-wrap;font-size:14px;line-height:1.5;color:#dbe8ff;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .gold{color:var(--gold)}
-
-/* ---- Full Art: Kunstbild über die ganze Karte, schmaler Rahmen in der Kartenfarbe, Name oben und Werte unten darübergelegt ---- */
-.card.fa img{inset:3.5%;width:93%;height:93%;border-radius:calc(var(--w)*.035);object-fit:cover;object-position:50% 40%}
-.card.fa .cf{z-index:2;padding:3.5%;gap:0;pointer-events:none}
-.card.fa .cf::before{content:'';position:absolute;left:3.5%;right:3.5%;top:3.5%;height:36%;background:linear-gradient(180deg,rgba(0,0,0,.85),rgba(0,0,0,.5) 60%,transparent);border-radius:calc(var(--w)*.035) calc(var(--w)*.035) 0 0;z-index:-1}
-.card.fa .cf{isolation:isolate}
-.card.fa .cf-n{color:#fff;padding:0 6%;margin-top:5%;text-shadow:0 1px 2px #000;font-size:.62em;line-height:1.12;flex:none;max-height:2.24em;overflow:hidden;word-break:normal;overflow-wrap:anywhere;hyphens:auto}
-.card.fa .cf-a{color:#ffe7a3;opacity:1;font-size:.55em;padding:2% 6% 0;margin-top:0;text-shadow:0 1px 2px #000,0 0 3px #000}
-.card.fa .cf-s{color:#fff;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent);padding:14% 6% 4%;border-radius:0 0 calc(var(--w)*.035) calc(var(--w)*.035);text-shadow:0 1px 2px #000}
-.card.fa.sm .cf-a{display:none}.card.fa .cf-s{font-size:.75em}
-.fcard.full .card.fa img{object-fit:cover}
-.fcard.full .card.fa .cf-s{display:none} /* auf dem Feld stehen die Werte schon darunter */

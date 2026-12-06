@@ -4,9 +4,7 @@ import { App, imageId, cleanName } from './data.js';
 import { store } from './store.js';
 import { kind, levelText, attrName, statsText } from './strings.js';
 
-export const cfg = { images: store.get('images', true), fullart: store.get('fullart', false) };
-// Full Art: das Kunstbild füllt die ganze Karte, Name und Werte liegen darüber (eigene Gestaltung, Bild wie immer zur Laufzeit von ygoprodeck)
-export const setFullArt = (v) => { cfg.fullart = !!v; store.set('fullart', !!v); };
+export const cfg = { images: store.get('images', true) };
 export const setImages = (v) => { cfg.images = !!v; store.set('images', !!v); };
 
 // ---- Bild-Speicher (IndexedDB) ---------------------------------------------
@@ -183,14 +181,13 @@ export function cardEl(code, o = {}) {
   if (o.back || !code) return h('div', { class: 'card back ' + (o.cls || '') });
   const c = App.cards.get(code);
   const k = kind(c);
-  const fa = cfg.fullart && !o.real;
-  const el = h('div', { class: `card k-${k}${fa ? ' fa' : ''} ${o.cls || ''}`, 'data-code': code },
+  const el = h('div', { class: `card k-${k} ${o.cls || ''}`, 'data-code': code },
     h('div', { class: 'cf' },
       h('div', { class: 'cf-n' }, cleanName(c?.name || String(code))),
       c && (c.type & 1) ? h('div', { class: 'cf-a' }, attrName(c.attribute).slice(0, 4), ' ', LV(c)) : h('div', { class: 'cf-a' }, k === 'spell' ? 'Zauber' : k === 'trap' ? 'Falle' : ''),
       c && (c.type & 1) ? h('div', { class: 'cf-s' }, c.type & 0x4000000 ? `${c.attack < 0 ? '?' : c.attack}` : `${c.attack < 0 ? '?' : c.attack}/${c.defense < 0 ? '?' : c.defense}`) : null),
   );
-  const im = h('img', { alt: '', draggable: 'false' }); el.append(im); wantImage(im, fa ? 'crop' : 'small', code);
+  const im = h('img', { alt: '', draggable: 'false' }); el.append(im); wantImage(im, 'small', code);
   return el;
 }
 /** Karte auf dem Feld (Kunst-Ausschnitt). o: {back, peek, def, atk, defv, over, counters} */
