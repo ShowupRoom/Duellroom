@@ -2,5 +2,5 @@ CardScripts: 2026-12-16 9b20eeed
 BabelCDB: 2026-12-16 bfbb635
 LFLists: 2026-12-16 b5f54ce
 windbot: 2026-08-27 bffe6b6
-de-DE: 2026-12-16 e07e69b
+de-DE: 2026-12-19 ac7f28c
 Quellen bereit in /home/runner/work/_temp/src
