@@ -1,6 +1,6 @@
-CardScripts: 2026-12-21 b6451e3e
-BabelCDB: 2026-12-21 816ab21
+CardScripts: 2026-12-24 4ca96db3
+BabelCDB: 2026-12-24 be40314
 LFLists: 2026-12-21 4a209ee
 windbot: 2026-08-27 bffe6b6
-de-DE: 2026-12-19 ac7f28c
+de-DE: 2026-12-24 38d3299
 Quellen bereit in /home/runner/work/_temp/src
