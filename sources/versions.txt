@@ -1,5 +1,5 @@
-CardScripts: 2026-12-27 2f85466c
-BabelCDB: 2026-12-27 d0ea091
+CardScripts: 2026-12-27 ca76cb2d
+BabelCDB: 2026-12-27 16eb696
 LFLists: 2026-12-21 4a209ee
 windbot: 2026-08-27 bffe6b6
 de-DE: 2026-12-26 d8bdbe1
